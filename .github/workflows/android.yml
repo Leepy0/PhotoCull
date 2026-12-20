@@ -93,7 +93,8 @@ jobs:
 
       - name: TEMP dump group screenshots
         if: always()
-        run: for f in app/build/outputs/roborazzi/group_*.png; do echo "SHOT-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
+        shell: bash
+        run: shopt -s nullglob; for f in app/build/outputs/roborazzi/{group_phone,group_unfolded_large_font,home_*phone*,review_*phone*,trash_*phone*,import_*phone*,update_*phone*,settings_*phone*}.png; do echo "SHOT-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
 
       - name: Upload screenshots
         if: always()
