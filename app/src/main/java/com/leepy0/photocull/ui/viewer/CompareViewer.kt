@@ -50,7 +50,7 @@ class CompareViewerState internal constructor(startAtFocus: Boolean) {
 }
 
 @Composable
-fun rememberCompareViewerState(startAtFocus: Boolean = true): CompareViewerState =
+fun rememberCompareViewerState(startAtFocus: Boolean = false): CompareViewerState =
     remember { CompareViewerState(startAtFocus) }
 
 /**

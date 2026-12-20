@@ -206,7 +206,6 @@ fun ReviewContent(
                     }
                 }
             },
-            startAtFocus = tab == ReviewTab.BLUR,
             onPageChanged = { viewerId = it.id },
             bottomBar = { card ->
                 val marked = card.id in selection
