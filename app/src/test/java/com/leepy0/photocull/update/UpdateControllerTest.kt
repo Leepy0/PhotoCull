@@ -95,7 +95,7 @@ class UpdateControllerTest {
         c.check(userInitiated = true)
         advanceUntilIdle()
         val s = c.state.value as UpdateState.Failed
-        assertThat(s.message.lines().first()).isEqualTo("업데이트를 확인하지 못했습니다")
+        assertThat(s.message.lines().first()).isEqualTo("업데이트 확인 실패")
         assertThat(s.message.lines().size).isAtLeast(2)
         assertThat(s.fix).contains("네트워크")
         assertThat(s.message + s.fix).doesNotContain("fake")
@@ -178,8 +178,8 @@ class UpdateControllerTest {
         c.download()
         advanceUntilIdle()
         val failed = c.state.value as UpdateState.Failed
-        assertThat(failed.message.lines().first()).isEqualTo("다운로드한 파일이 손상되었습니다")
-        assertThat(failed.fix).isEqualTo("다시 시도하세요.")
+        assertThat(failed.message.lines().first()).isEqualTo("다운로드 파일 손상")
+        assertThat(failed.fix).isEqualTo("재시도")
         assertThat(failed.info).isNotNull()
         assertThat(downloadDir.list().orEmpty().toList()).isEmpty()
         c.dismissError()
@@ -233,7 +233,7 @@ class UpdateControllerTest {
         importRunning = true
         c.install()
         val s = c.state.value as UpdateState.Failed
-        assertThat(s.fix).isEqualTo("가져오기가 끝난 뒤 설치하세요.")
+        assertThat(s.fix).isEqualTo("가져오기 끝난 뒤 설치")
         assertThat(s.info).isNotNull()
         assertThat(installed).isEmpty()
     }
@@ -440,8 +440,8 @@ class UpdateControllerTest {
         assertThat(installed.single().name).isEqualTo("PhotoCull-0.2.0.apk")
         c.onInstallFailed(InstallStatusMessages.forStatus(PackageInstaller.STATUS_FAILURE_CONFLICT, "INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match"))
         val s = c.state.value as UpdateState.Failed
-        assertThat(s.message.lines().first()).isEqualTo("서명이 달라 업데이트할 수 없습니다")
-        assertThat(s.fix).startsWith("기존 앱을 삭제하고 새 버전을 설치하세요")
+        assertThat(s.message.lines().first()).isEqualTo("서명 불일치 · 업데이트 불가")
+        assertThat(s.fix).startsWith("기존 앱 삭제 후 새 버전 설치")
         assertThat(s.info?.versionName).isEqualTo("0.2.0")
     }
 

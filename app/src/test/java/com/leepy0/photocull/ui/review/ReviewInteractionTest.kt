@@ -42,7 +42,7 @@ class ReviewInteractionTest {
         }
         compose.onNodeWithText("3장 삭제 · ${bytesText(79 * MB)}").performClick()
         // 휴지통 이동이라 공간이 바로 생기지 않는다는 안내(폰에서도)
-        compose.onNodeWithText("휴지통으로 옮깁니다 · 휴지통을 비우면 공간이 생깁니다").assertExists()
+        compose.onNodeWithText("휴지통으로 이동 · 휴지통 비우면 공간 확보").assertExists()
         assertThat(deleted).isEqualTo(ReviewTab.BLUR)
     }
 
@@ -53,7 +53,7 @@ class ReviewInteractionTest {
         }
         // 아직 아무것도 정리하지 않았으면 '남은'을 붙이지 않는다
         compose.onNodeWithText("5개 모두 유지").performClick()
-        compose.onNodeWithText("유지하면 검토 목록에서 빠집니다").assertExists()
+        compose.onNodeWithText("유지하면 검토 목록에서 제외").assertExists()
         assertThat(kept).isEqualTo(ReviewTab.VIDEO)
     }
 
@@ -97,7 +97,7 @@ class ReviewInteractionTest {
         compose.setContent {
             ScreenshotFrame { ReviewContent(ReviewUiState(phase = LoadPhase.READY), ReviewActions(onOpenHome = { home = true })) }
         }
-        compose.onNodeWithText("모두 정리했습니다").assertExists()
+        compose.onNodeWithText("정리 완료").assertExists()
         compose.onNodeWithText("홈으로").performClick()
         assertThat(home).isTrue()
     }
@@ -115,8 +115,8 @@ class ReviewInteractionTest {
             }
         }
         compose.onNodeWithText("베스트만 남기고 18장 삭제 · ${bytesText(540 * MB)}").performClick()
-        compose.onNodeWithText("그룹마다 ★베스트 1장은 남깁니다").assertExists()
-        compose.onNodeWithText("전체가 흐린 1그룹은 베스트도 흐림 탭에서 다시 확인합니다").assertExists()
+        compose.onNodeWithText("그룹마다 ★베스트 1장 유지").assertExists()
+        compose.onNodeWithText("전체가 흐린 1그룹 · 베스트도 흐림 탭에서 재확인").assertExists()
         compose.onNodeWithText("삭제 없이 모두 유지").performClick()
         compose.onNodeWithText("비슷한 사진 3장").performClick()
         assertThat(bulk).isTrue()
@@ -147,7 +147,7 @@ class ReviewInteractionTest {
                 )
             }
         }
-        compose.onNodeWithText("분석 중이라 그룹이 바뀔 수 있습니다").assertExists()
+        compose.onNodeWithText("분석 중 · 그룹 변경 가능").assertExists()
     }
 
     @Test fun groupCardIsReadWithItsBlurWarning() {
@@ -196,7 +196,7 @@ class ReviewInteractionTest {
                 GroupContent(GroupUiState.Content(group, group.defaultSelection(), currentId = group.bestId), GroupActions())
             }
         }
-        compose.onNodeWithText("베스트는 남깁니다").assertIsNotEnabled()
+        compose.onNodeWithText("베스트 유지").assertIsNotEnabled()
     }
 
     @Test fun markingInViewerAdvancesToNextPhoto() {

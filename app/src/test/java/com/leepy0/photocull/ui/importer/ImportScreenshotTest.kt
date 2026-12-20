@@ -125,7 +125,7 @@ class ImportScreenshotTest {
                 )
             }
         }
-        compose.onNodeWithText("실패 2개 · 카드에 그대로 있습니다").assertExists()
+        compose.onNodeWithText("실패 2개 · 카드에 그대로 있음").assertExists()
         compose.onAllNodesWithText("파일 보기").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/import_finished_expanded_phone.png")

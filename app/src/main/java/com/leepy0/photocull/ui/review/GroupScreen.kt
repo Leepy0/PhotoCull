@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -34,7 +33,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -290,15 +288,14 @@ private fun FrameActions(state: GroupUiState.Content, actions: GroupActions, mod
             ),
         )
         Spacer(Modifier.weight(1f))
-        OutlinedButton(
+        // 왼쪽 칩과 같은 모양·글꼴(FilterChip, 선택 안 된 상태)
+        FilterChip(
+            selected = false,
             onClick = { actions.onPinBest(current.id) },
             enabled = !isBest && !state.busy,
-            modifier = Modifier.heightIn(min = Spacing.touchTarget),
-        ) {
-            Icon(Icons.Outlined.Star, contentDescription = null, modifier = Modifier.size(Spacing.iconSmall + Spacing.xxs))
-            Spacer(Modifier.size(Spacing.xs))
-            Text(stringResource(R.string.review_group_set_best), maxLines = 1, softWrap = false)
-        }
+            label = { Text(stringResource(R.string.review_group_set_best), maxLines = 1, softWrap = false) },
+            leadingIcon = { Icon(Icons.Outlined.Star, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+        )
     }
 }
 
