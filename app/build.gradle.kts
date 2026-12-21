@@ -22,32 +22,18 @@ val appVersionCode: Int = appVersionName.split(".").map { it.toInt() }.let { (ma
 val releaseKeystore: String? = System.getenv("PHOTOCULL_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
 val releaseKeyPassword: String? = System.getenv("PHOTOCULL_KEYSTORE_PASSWORD")
 
-// 진단용 프로브 빌드(-Pprobe=1..4): 토스 악성 앱 탐지가 어느 권한에 반응하는지 확인하는 용도.
-// 패키지 이름을 따로 줘서 원래 앱과 나란히 설치되고, src/probeN의 매니페스트로 권한만 다르게 한다.
-// 정식 릴리스에는 쓰지 않는다(.github/workflows/probe.yml에서만 빌드).
-// 프로브 5는 패키지 이름·앱 이름·권한을 원래 앱 그대로 두고 파일(해시)만 다르게 한다.
-// 토스가 PhotoCull을 패키지 이름으로 올렸는지, APK 파일로 올렸는지 가르는 용도.
-val probe: String? = (findProperty("probe") as String?)?.also {
-    require(it in setOf("1", "2", "3", "4", "5", "6")) { "probe must be 1..6: $it" }
-}
-val probeKeepsIdentity: Boolean = probe == "5"
-// 프로브 6은 패키지 이름만 바꾸고 앱 이름(PhotoCull)과 권한은 그대로 둔다.
-// 토스 목록이 패키지 이름 기준인지 앱 이름 기준인지 가르는 용도.
-val probeHasOverlay: Boolean = probe in setOf("1", "2", "3", "4")
-
 android {
     namespace = "com.leepy0.photocull"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.leepy0.photocull"
+        // 설치되는 앱의 이름표. 코드 패키지(namespace)와 다르다: 이전 이름 com.leepy0.photocull이
+        // 토스 악성 앱 목록에 올라 0.1.7에서 바꿨다. 바꾸면 기존 설치본과 별개의 앱으로 설치되니 다시 바꾸지 않는다.
+        applicationId = "io.github.leepy0.photocull"
         minSdk = 31
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
-        if (probe != null && !probeKeepsIdentity) applicationIdSuffix = ".probe$probe"
-        // 프로브 5: 코드에 값 하나를 넣어 정식 릴리스 APK와 해시가 반드시 달라지게 한다.
-        if (probeKeepsIdentity) buildConfigField("String", "PROBE_TAG", "\"probe5\"")
 
         buildConfigField("String", "UPDATE_REPO", "\"Leepy0/PhotoCull\"")
         buildConfigField("String", "UPDATE_ASSET", "\"PhotoCull.apk\"")
@@ -76,13 +62,6 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
-        }
-    }
-
-    if (probeHasOverlay) {
-        sourceSets.getByName("release") {
-            manifest.srcFile("src/probe$probe/AndroidManifest.xml")
-            res.srcDir("src/probe$probe/res")
         }
     }
 
