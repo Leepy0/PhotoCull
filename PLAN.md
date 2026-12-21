@@ -158,7 +158,7 @@ UX/UI 바이블 기준 적용: Material 3 기본 컴포넌트, 화면당 주요 
 | 이미지 | Coil(썸네일·영상 프레임), androidx.exifinterface(EXIF) |
 | 분석 | Kotlin 직접 구현 (Laplacian 분산, dHash) |
 | 백그라운드 | 포그라운드 서비스(dataSync) |
-| 패키지명 | `com.leepy0.photocull` |
+| 패키지명 | 코드 `com.leepy0.photocull`, 설치 이름(applicationId) `io.github.leepy0.photocull` (0.1.7부터) |
 
 **데이터 모델 (Room)**
 
