@@ -77,6 +77,7 @@ class SettingsViewModel(
             permissions = perms,
             versionLine = versionLine,
             update = update,
+            selfUpdate = BuildConfig.SELF_UPDATE,
             lastCrash = lastCrash,
             exampleMonth = currentMonth(),
             retentionConfirm = confirm,

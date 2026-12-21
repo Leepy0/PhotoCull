@@ -402,14 +402,16 @@ private fun SettingsList(
                 need = PermissionNeed.RECOMMENDED,
                 onClick = actions.onOpenNotifications,
             )
-            SettingsPermissionItem(
-                icon = Icons.Outlined.InstallMobile,
-                title = stringResource(R.string.settings_perm_install),
-                supporting = stringResource(R.string.settings_perm_install_desc),
-                granted = state.permissions.installPackages,
-                need = PermissionNeed.OPTIONAL,
-                onClick = actions.onOpenInstall,
-            )
+            if (state.selfUpdate) {
+                SettingsPermissionItem(
+                    icon = Icons.Outlined.InstallMobile,
+                    title = stringResource(R.string.settings_perm_install),
+                    supporting = stringResource(R.string.settings_perm_install_desc),
+                    granted = state.permissions.installPackages,
+                    need = PermissionNeed.OPTIONAL,
+                    onClick = actions.onOpenInstall,
+                )
+            }
             SettingsClickItem(
                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
                 title = stringResource(R.string.settings_onboarding),
@@ -422,34 +424,37 @@ private fun SettingsList(
         item { SettingsSectionHeader(stringResource(R.string.settings_section_about)) }
         item { SettingsGroup {
             SettingsInfoItem(Icons.Outlined.Info, stringResource(R.string.settings_version), state.versionLine)
-            SettingsSwitchItem(
-                icon = Icons.Outlined.Autorenew,
-                title = stringResource(R.string.settings_auto_update),
-                supporting = stringResource(R.string.settings_auto_update_desc),
-                checked = s.autoUpdateCheck,
-                onCheckedChange = actions.onAutoUpdate,
-            )
-            SettingsClickItem(
-                icon = Icons.Outlined.SystemUpdate,
-                title = stringResource(R.string.settings_check_update),
-                supporting = updateText(state.update, s.lastUpdateCheckAt),
-                onClick = actions.onCheckUpdate,
-                trailing = when (state.update) {
-                    UpdateState.Checking -> {
-                        { CircularProgressIndicator(Modifier.size(Spacing.iconMedium)) }
-                    }
-                    is UpdateState.Available, is UpdateState.ReadyToInstall -> {
-                        { Icon(Icons.Outlined.NewReleases, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                    }
-                    else -> null
-                },
-            )
-            SettingsClickItem(
-                icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                title = stringResource(R.string.settings_releases),
-                supporting = stringResource(R.string.settings_releases_desc),
-                onClick = actions.onOpenReleases,
-            )
+            // Play 빌드는 Play가 업데이트한다
+            if (state.selfUpdate) {
+                SettingsSwitchItem(
+                    icon = Icons.Outlined.Autorenew,
+                    title = stringResource(R.string.settings_auto_update),
+                    supporting = stringResource(R.string.settings_auto_update_desc),
+                    checked = s.autoUpdateCheck,
+                    onCheckedChange = actions.onAutoUpdate,
+                )
+                SettingsClickItem(
+                    icon = Icons.Outlined.SystemUpdate,
+                    title = stringResource(R.string.settings_check_update),
+                    supporting = updateText(state.update, s.lastUpdateCheckAt),
+                    onClick = actions.onCheckUpdate,
+                    trailing = when (state.update) {
+                        UpdateState.Checking -> {
+                            { CircularProgressIndicator(Modifier.size(Spacing.iconMedium)) }
+                        }
+                        is UpdateState.Available, is UpdateState.ReadyToInstall -> {
+                            { Icon(Icons.Outlined.NewReleases, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                        }
+                        else -> null
+                    },
+                )
+                SettingsClickItem(
+                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    title = stringResource(R.string.settings_releases),
+                    supporting = stringResource(R.string.settings_releases_desc),
+                    onClick = actions.onOpenReleases,
+                )
+            }
             if (state.lastCrash != null) {
                 SettingsClickItem(
                     icon = Icons.Outlined.BugReport,

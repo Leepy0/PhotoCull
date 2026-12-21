@@ -6,6 +6,11 @@
 #   - version.properties의 versionName에 해당하는 태그 vX.Y.Z가 아직 없음(같은 버전으로 다시 릴리스하지 않음)
 #   - 기존 최신 v* 태그보다 버전이 높음
 # 릴리스 자산: PhotoCull.apk, PhotoCull.apk.sha256, PhotoCull.json(앱이 읽는 매니페스트, scripts/release_manifest.py)
+#
+# Google Play(play 빌드, AAB):
+#   - 모든 실행에서 bundlePlayRelease로 AAB를 만들어 아티팩트로 올린다.
+#   - 정식 릴리스가 만들어지고 Secret PLAY_SERVICE_ACCOUNT_JSON이 있으면 같은 버전을 Play 내부 테스트 트랙에 올린다.
+#   - 수동 실행에서 aab_draft를 켜면 AAB를 비공개 초안 릴리스(play-aab-<sha>)에 붙인다(Play Console 첫 업로드용).
 name: Android
 
 on:
@@ -14,6 +19,11 @@ on:
       - '**.md'
       - 'docs/**'
   workflow_dispatch:
+    inputs:
+      aab_draft:
+        description: 'AAB를 비공개 초안 릴리스에 붙이기(Play Console 첫 업로드용)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -78,7 +88,7 @@ jobs:
         env:
           PHOTOCULL_KEYSTORE: ${{ steps.signing.outputs.keystore }}
           PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-configuration-cache :app:testDebugUnitTest :app:assembleRelease
+        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease
 
       - name: Upload test reports
         if: failure()
@@ -95,9 +105,29 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PhotoCull-${{ github.sha }}
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/github/release/*.apk
           retention-days: 14
           if-no-files-found: error
+
+      - name: Upload AAB (Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoCull-play-${{ github.sha }}
+          path: app/build/outputs/bundle/playRelease/*.aab
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Attach AAB to draft release
+        if: github.event_name == 'workflow_dispatch' && inputs.aab_draft && steps.signing.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="play-aab-${GITHUB_SHA::7}"
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "$RUNNER_TEMP/PhotoCull.aab"
+          # 초안은 저장소 관리자만 보인다. 태그도 게시 전까지 만들어지지 않는다.
+          gh release create "$TAG" "$RUNNER_TEMP/PhotoCull.aab" --draft --target "$GITHUB_SHA" \
+            --title "$TAG (Play 업로드용 AAB, 초안)" --notes "Play Console 첫 업로드용. 게시하지 말고 다 쓰면 지운다."
 
       - name: Decide release
         id: release
@@ -133,7 +163,7 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="app/build/outputs/apk/github/release/app-github-release.apk"
           # 서명이 깨졌으면 여기서 실패한다. 인증서 지문을 로그에 남겨 키가 바뀌지 않았는지 확인할 수 있게 한다.
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/certs.txt"
           grep -E 'Signer #1 certificate (DN|SHA-256)' "$RUNNER_TEMP/certs.txt" || true
@@ -159,3 +189,27 @@ jobs:
             --latest
           echo "### v$VERSION 릴리스 완료" >> "$GITHUB_STEP_SUMMARY"
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check Play upload key
+        id: play
+        if: steps.release.outputs.publish == 'true'
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_JSON" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Play 업로드 건너뜀::Secret PLAY_SERVICE_ACCOUNT_JSON이 없어 Play에 올리지 않습니다. AAB는 아티팩트로 받을 수 있습니다."
+          fi
+
+      # 정식 릴리스와 같은 버전을 Play 내부 테스트 트랙에 올린다. 앱이 아직 초안이면 vars.PLAY_RELEASE_STATUS=draft로 둔다.
+      - name: Upload to Google Play (internal)
+        if: steps.play.outputs.available == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.leepy0.photocull
+          releaseFiles: app/build/outputs/bundle/playRelease/app-play-release.aab
+          mappingFile: app/build/outputs/mapping/playRelease/mapping.txt
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}

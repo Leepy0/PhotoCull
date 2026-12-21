@@ -52,6 +52,6 @@ Secrets가 없으면 CI는 빌드·테스트만 하고 릴리스는 건너뜁니
 ## 빌드
 
 ```bash
-./gradlew :app:testDebugUnitTest      # 단위 테스트 + 화면 스크린샷 테스트
-./gradlew :app:assembleRelease        # APK (PHOTOCULL_KEYSTORE, PHOTOCULL_KEYSTORE_PASSWORD 환경변수가 있으면 정식 키로 서명)
+./gradlew :app:testGithubDebugUnitTest # 단위 테스트 + 화면 스크린샷 테스트
+./gradlew :app:assembleGithubRelease  # APK (PHOTOCULL_KEYSTORE, PHOTOCULL_KEYSTORE_PASSWORD 환경변수가 있으면 정식 키로 서명)
 ```

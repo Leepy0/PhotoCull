@@ -12,6 +12,7 @@ import com.leepy0.photocull.storage.CardMonitor
 import com.leepy0.photocull.storage.CardMonitorImpl
 import com.leepy0.photocull.trash.TrashManager
 import com.leepy0.photocull.trash.TrashManagerImpl
+import com.leepy0.photocull.update.DisabledUpdateController
 import com.leepy0.photocull.update.UpdateController
 import com.leepy0.photocull.update.UpdateControllerImpl
 import kotlinx.coroutines.CoroutineScope
@@ -43,5 +44,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
     override val trash: TrashManager by lazy { TrashManagerImpl(app, db, settings) }
     override val review: ReviewRepository by lazy { ReviewRepository(db, settings) }
-    override val update: UpdateController by lazy { UpdateControllerImpl(app, appScope, settings) }
+    override val update: UpdateController by lazy {
+        // Play 빌드는 Play가 업데이트한다. 앱 안 업데이트(APK 받기·설치)를 쓰지 않는다.
+        if (BuildConfig.SELF_UPDATE) UpdateControllerImpl(app, appScope, settings) else DisabledUpdateController()
+    }
 }

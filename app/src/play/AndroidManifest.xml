@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play 빌드: 앱 안 자동 업데이트를 빼므로 설치 권한·네트워크 권한·업데이트 수신기를 지운다.
+     Play가 업데이트를 맡고, 앱은 인터넷을 쓰지 않는다(데이터 보안 설문: 수집·공유 없음). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+    <application>
+        <receiver
+            android:name=".update.PackageReplacedReceiver"
+            tools:node="remove" />
+    </application>
+</manifest>
