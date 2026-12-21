@@ -40,3 +40,4 @@
 - 릴리스 자산: `PhotoCull.apk`, `PhotoCull.apk.sha256`, `PhotoCull.json`(매니페스트). 앱은 `releases/latest/download/PhotoCull.json`으로 새 버전을 확인한다.
 - 서명 키는 저장소에 없다. CI는 GitHub Secrets `PHOTOCULL_KEYSTORE_BASE64`, `PHOTOCULL_KEYSTORE_PASSWORD`로 서명한다. 같은 키로 서명돼야 설치된 앱이 업데이트된다.
 - 같은 버전 번호로 다시 릴리스하지 않는다. 테스트 빌드를 정식 릴리스로 올리지 않는다.
+- 설치 이름(applicationId)은 `io.github.leepy0.photocull`이고 코드 패키지 `com.leepy0.photocull`과 다르다. 이전 이름이 토스 악성 앱 목록에 올라 0.1.7에서 바꿨다. applicationId를 바꾸면 별개의 앱으로 설치돼 데이터와 자동 업데이트가 끊기므로 다시 바꾸지 않는다.

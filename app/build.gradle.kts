@@ -27,7 +27,9 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.leepy0.photocull"
+        // 설치되는 앱의 이름표. 코드 패키지(namespace)와 다르다: 이전 이름 com.leepy0.photocull이
+        // 토스 악성 앱 목록에 올라 0.1.7에서 바꿨다. 바꾸면 기존 설치본과 별개의 앱으로 설치되니 다시 바꾸지 않는다.
+        applicationId = "io.github.leepy0.photocull"
         minSdk = 31
         targetSdk = 36
         versionCode = appVersionCode
