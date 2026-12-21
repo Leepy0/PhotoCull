@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 1~4는 이미 올려 두었고 사용자가 설치했다. 다시 빌드하면 파일이 달라지므로 5만 빌드한다.
-        probe: [5]
+        # 1~5는 이미 올려 두었고 사용자가 설치했다. 다시 빌드하면 파일이 달라지므로 새 번호만 빌드한다.
+        probe: [6]
     steps:
       - name: Checkout
         uses: actions/checkout@v5

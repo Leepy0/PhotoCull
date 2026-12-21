@@ -28,9 +28,12 @@ val releaseKeyPassword: String? = System.getenv("PHOTOCULL_KEYSTORE_PASSWORD")
 // 프로브 5는 패키지 이름·앱 이름·권한을 원래 앱 그대로 두고 파일(해시)만 다르게 한다.
 // 토스가 PhotoCull을 패키지 이름으로 올렸는지, APK 파일로 올렸는지 가르는 용도.
 val probe: String? = (findProperty("probe") as String?)?.also {
-    require(it in setOf("1", "2", "3", "4", "5")) { "probe must be 1..5: $it" }
+    require(it in setOf("1", "2", "3", "4", "5", "6")) { "probe must be 1..6: $it" }
 }
 val probeKeepsIdentity: Boolean = probe == "5"
+// 프로브 6은 패키지 이름만 바꾸고 앱 이름(PhotoCull)과 권한은 그대로 둔다.
+// 토스 목록이 패키지 이름 기준인지 앱 이름 기준인지 가르는 용도.
+val probeHasOverlay: Boolean = probe in setOf("1", "2", "3", "4")
 
 android {
     namespace = "com.leepy0.photocull"
@@ -76,7 +79,7 @@ android {
         }
     }
 
-    if (probe != null && !probeKeepsIdentity) {
+    if (probeHasOverlay) {
         sourceSets.getByName("release") {
             manifest.srcFile("src/probe$probe/AndroidManifest.xml")
             res.srcDir("src/probe$probe/res")
