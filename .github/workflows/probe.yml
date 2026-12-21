@@ -80,3 +80,39 @@ jobs:
           path: PhotoCull-probe${{ matrix.probe }}.apk
           retention-days: 7
           if-no-files-found: error
+
+  # 폰에서 바로 받을 수 있게 사전 릴리스(probe-toss)에 올린다.
+  # 사전 릴리스라 releases/latest에 잡히지 않고, v* 태그가 아니며, 자산 이름도 PhotoCull.apk/PhotoCull.json이 아니라
+  # 설치된 앱의 자동 업데이트와 정식 릴리스 흐름에 영향이 없다. 확인이 끝나면 릴리스와 태그를 지운다.
+  publish:
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download probe APKs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: PhotoCull-probe*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=probe-toss
+          ls -l dist
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/*.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --prerelease \
+              --latest=false \
+              --title "진단용 프로브 빌드 (정식 릴리스 아님)" \
+              --notes "토스 악성 앱 탐지 원인 확인용 진단 빌드입니다. 일반 사용 목적이 아니며 확인 후 삭제됩니다. 정식 버전은 최신 v* 릴리스를 받으세요."
+          fi
