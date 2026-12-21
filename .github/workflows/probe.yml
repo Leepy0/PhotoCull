@@ -1,0 +1,82 @@
+# 진단용 프로브 빌드: 토스 악성 앱 탐지가 어느 권한에 반응하는지 확인하려고 권한만 다른 APK 4개를 만든다.
+# 이 브랜치에서만 돌고 릴리스는 만들지 않는다. 결과는 Actions 아티팩트.
+name: Probe builds
+
+on:
+  push:
+    branches:
+      - 'claude/project-thread-nxtf50'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;36.1.0" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Decode signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PHOTOCULL_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PHOTOCULL_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          # 정식 앱과 같은 서명이어야 비교가 된다. 키가 없으면 실패시킨다.
+          if [ -z "${KEYSTORE_BASE64}" ] || [ -z "${KEYSTORE_PASSWORD}" ]; then
+            echo "::error title=서명 키 없음::프로브 빌드는 정식 서명 키가 필요합니다."
+            exit 1
+          fi
+          KEYSTORE="$RUNNER_TEMP/photocull.p12"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 --decode > "$KEYSTORE"
+          echo "keystore=$KEYSTORE" >> "$GITHUB_OUTPUT"
+          if [ -n "${KEY_ALIAS}" ]; then echo "PHOTOCULL_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"; fi
+
+      - name: Build probe
+        env:
+          PHOTOCULL_KEYSTORE: ${{ steps.signing.outputs.keystore }}
+          PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-configuration-cache :app:assembleRelease -Pprobe=${{ matrix.probe }}
+
+      - name: Verify and describe
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.1.0"
+          OUT="PhotoCull-probe${{ matrix.probe }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          "$BT/apksigner" verify --print-certs "$OUT" | grep -E 'Signer #1 certificate (DN|SHA-256)'
+          "$BT/aapt2" dump badging "$OUT" | grep -E "^package|^application-label:"
+          "$BT/aapt2" dump permissions "$OUT"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoCull-probe${{ matrix.probe }}
+          path: PhotoCull-probe${{ matrix.probe }}.apk
+          retention-days: 7
+          if-no-files-found: error

@@ -22,6 +22,13 @@ val appVersionCode: Int = appVersionName.split(".").map { it.toInt() }.let { (ma
 val releaseKeystore: String? = System.getenv("PHOTOCULL_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
 val releaseKeyPassword: String? = System.getenv("PHOTOCULL_KEYSTORE_PASSWORD")
 
+// 진단용 프로브 빌드(-Pprobe=1..4): 토스 악성 앱 탐지가 어느 권한에 반응하는지 확인하는 용도.
+// 패키지 이름을 따로 줘서 원래 앱과 나란히 설치되고, src/probeN의 매니페스트로 권한만 다르게 한다.
+// 정식 릴리스에는 쓰지 않는다(.github/workflows/probe.yml에서만 빌드).
+val probe: String? = (findProperty("probe") as String?)?.also {
+    require(it in setOf("1", "2", "3", "4")) { "probe must be 1..4: $it" }
+}
+
 android {
     namespace = "com.leepy0.photocull"
     compileSdk = 37
@@ -32,6 +39,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        if (probe != null) applicationIdSuffix = ".probe$probe"
 
         buildConfigField("String", "UPDATE_REPO", "\"Leepy0/PhotoCull\"")
         buildConfigField("String", "UPDATE_ASSET", "\"PhotoCull.apk\"")
@@ -60,6 +68,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    if (probe != null) {
+        sourceSets.getByName("release") {
+            manifest.srcFile("src/probe$probe/AndroidManifest.xml")
+            res.srcDir("src/probe$probe/res")
         }
     }
 
