@@ -25,9 +25,12 @@ val releaseKeyPassword: String? = System.getenv("PHOTOCULL_KEYSTORE_PASSWORD")
 // 진단용 프로브 빌드(-Pprobe=1..4): 토스 악성 앱 탐지가 어느 권한에 반응하는지 확인하는 용도.
 // 패키지 이름을 따로 줘서 원래 앱과 나란히 설치되고, src/probeN의 매니페스트로 권한만 다르게 한다.
 // 정식 릴리스에는 쓰지 않는다(.github/workflows/probe.yml에서만 빌드).
+// 프로브 5는 패키지 이름·앱 이름·권한을 원래 앱 그대로 두고 파일(해시)만 다르게 한다.
+// 토스가 PhotoCull을 패키지 이름으로 올렸는지, APK 파일로 올렸는지 가르는 용도.
 val probe: String? = (findProperty("probe") as String?)?.also {
-    require(it in setOf("1", "2", "3", "4")) { "probe must be 1..4: $it" }
+    require(it in setOf("1", "2", "3", "4", "5")) { "probe must be 1..5: $it" }
 }
+val probeKeepsIdentity: Boolean = probe == "5"
 
 android {
     namespace = "com.leepy0.photocull"
@@ -39,7 +42,9 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
-        if (probe != null) applicationIdSuffix = ".probe$probe"
+        if (probe != null && !probeKeepsIdentity) applicationIdSuffix = ".probe$probe"
+        // 프로브 5: 코드에 값 하나를 넣어 정식 릴리스 APK와 해시가 반드시 달라지게 한다.
+        if (probeKeepsIdentity) buildConfigField("String", "PROBE_TAG", "\"probe5\"")
 
         buildConfigField("String", "UPDATE_REPO", "\"Leepy0/PhotoCull\"")
         buildConfigField("String", "UPDATE_ASSET", "\"PhotoCull.apk\"")
@@ -71,7 +76,7 @@ android {
         }
     }
 
-    if (probe != null) {
+    if (probe != null && !probeKeepsIdentity) {
         sourceSets.getByName("release") {
             manifest.srcFile("src/probe$probe/AndroidManifest.xml")
             res.srcDir("src/probe$probe/res")
