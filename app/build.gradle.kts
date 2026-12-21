@@ -38,7 +38,7 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"Leepy0/PhotoCull\"")
         buildConfigField("String", "UPDATE_ASSET", "\"PhotoCull.apk\"")
         buildConfigField("String", "UPDATE_MANIFEST", "\"PhotoCull.json\"")
-        // release: 정식 키로 서명된 빌드(자동 업데이트 가능), local: 디버그 키 빌드.
+        // release: 정식 키로 서명된 빌드(자동 업데이트 가능), local: 디버그 키 빌드. play 빌드는 "play".
         buildConfigField("String", "BUILD_CHANNEL", "\"${if (releaseKeystore != null) "release" else "local"}\"")
         buildConfigField("String", "GIT_SHA", "\"${System.getenv("GITHUB_SHA")?.take(7) ?: "local"}\"")
     }
@@ -52,6 +52,22 @@ android {
                 keyPassword = releaseKeyPassword
                 storeType = "pkcs12"
             }
+        }
+    }
+
+    // 배포 경로. github: GitHub Releases + 앱 안 자동 업데이트(APK). play: Google Play(AAB), 자동 업데이트·설치 권한 없음.
+    // applicationId는 둘 다 같다. 서명 키가 다르면(Play 앱 서명) 서로 덮어 설치할 수 없다.
+    flavorDimensions += "dist"
+    productFlavors {
+        create("github") {
+            dimension = "dist"
+            isDefault = true
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "dist"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "BUILD_CHANNEL", "\"play\"")
         }
     }
 

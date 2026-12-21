@@ -106,6 +106,12 @@ class SettingsScreenshotTest {
         SettingsContent(sampleState(update = availableUpdate), SettingsActions())
     }
 
+    /** Google Play 빌드: 설치 권한·자동 업데이트·업데이트 확인·릴리스 항목이 없다 */
+    @Config(qualifiers = TALL)
+    @Test fun fullListPlay() = compose.capture("settings_full_play") {
+        SettingsContent(sampleState().copy(selfUpdate = false), SettingsActions())
+    }
+
     @Config(qualifiers = TALL)
     @Test fun fullListDarkAltValues() = compose.capture("settings_full_dark", dark = true) {
         SettingsContent(

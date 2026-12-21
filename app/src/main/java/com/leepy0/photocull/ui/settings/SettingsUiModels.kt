@@ -25,6 +25,8 @@ data class SettingsUiState(
     /** "v0.1.0 (100) · release · abc1234" */
     val versionLine: String = "",
     val update: UpdateState = UpdateState.Idle,
+    /** false = Google Play 빌드. 앱 안 업데이트·설치 권한 항목을 숨긴다. */
+    val selfUpdate: Boolean = true,
     /** 마지막 비정상 종료 기록(없으면 null) */
     val lastCrash: String? = null,
     /** 월별 하위 폴더 예시에 쓰는 이번 달 "2026-10" */
