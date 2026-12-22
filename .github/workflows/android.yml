@@ -90,6 +90,16 @@ jobs:
           PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease
 
+      - name: TEMP screenshots
+        run: |
+          ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest --tests '*EnhanceScreenshot*' --tests '*HomeScreenshot*' -Proborazzi.test.record=true
+          cd app/build/outputs/roborazzi
+          for f in enhance_*.png home_not_connected_phone.png home_card_ready_unfolded.png; do
+            python3 -c "import PIL" 2>/dev/null || pip install -q pillow
+            python3 -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((900,900));i.save('/tmp/s.jpg',quality=70)" "$f"
+            echo "SHOT $f $(base64 -w0 /tmp/s.jpg)"
+          done
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
