@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.BurstMode
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -434,6 +435,35 @@ private fun ReviewRow(
         } else {
             // 누를 수 없는 줄: 화살표 없이 자리만 맞춘다
             Spacer(Modifier.size(Spacing.iconMedium))
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 사진 보정
+
+@Composable
+internal fun EnhanceSection(actions: HomeActions) {
+    SectionSurface {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.primaryButtonHeight)
+                .clickable(role = Role.Button, onClick = actions.onOpenEnhance)
+                .padding(horizontal = Spacing.m, vertical = Spacing.s),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.AutoFixHigh, contentDescription = null)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_enhance_title), style = MaterialTheme.typography.bodyLarge)
+                BodyText(stringResource(R.string.home_enhance_body))
+            }
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(Spacing.iconMedium),
+            )
         }
     }
 }

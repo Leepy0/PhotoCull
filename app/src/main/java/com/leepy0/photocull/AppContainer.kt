@@ -6,6 +6,8 @@ import com.leepy0.photocull.analysis.AnalysisControllerImpl
 import com.leepy0.photocull.data.db.AppDatabase
 import com.leepy0.photocull.data.review.ReviewRepository
 import com.leepy0.photocull.data.settings.SettingsRepository
+import com.leepy0.photocull.enhance.PhotoEnhancer
+import com.leepy0.photocull.enhance.PhotoEnhancerImpl
 import com.leepy0.photocull.importer.ImportController
 import com.leepy0.photocull.importer.ImportControllerImpl
 import com.leepy0.photocull.storage.CardMonitor
@@ -30,6 +32,7 @@ interface AppContainer {
     val trash: TrashManager
     val review: ReviewRepository
     val update: UpdateController
+    val enhancer: PhotoEnhancer
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -44,6 +47,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
     override val trash: TrashManager by lazy { TrashManagerImpl(app, db, settings) }
     override val review: ReviewRepository by lazy { ReviewRepository(db, settings) }
+    override val enhancer: PhotoEnhancer by lazy { PhotoEnhancerImpl(app) }
     override val update: UpdateController by lazy {
         // Play 빌드는 Play가 업데이트한다. 앱 안 업데이트(APK 받기·설치)를 쓰지 않는다.
         if (BuildConfig.SELF_UPDATE) UpdateControllerImpl(app, appScope, settings) else DisabledUpdateController()

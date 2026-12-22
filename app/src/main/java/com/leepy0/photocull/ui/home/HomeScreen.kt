@@ -63,6 +63,7 @@ data class HomeActions(
     val onRescan: () -> Unit = {},
     val onDismissResult: () -> Unit = {},
     val onRetryReview: () -> Unit = {},
+    val onOpenEnhance: () -> Unit = {},
 )
 
 /**
@@ -77,6 +78,7 @@ fun HomeScreen(
     onOpenTrash: () -> Unit,
     onOpenUpdate: () -> Unit,
     onOpenOnboarding: () -> Unit,
+    onOpenEnhance: () -> Unit,
 ) {
     val container = LocalAppContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
@@ -100,6 +102,7 @@ fun HomeScreen(
             onRescan = vm::rescan,
             onDismissResult = vm::dismissResult,
             onRetryReview = vm::retryReview,
+            onOpenEnhance = onOpenEnhance,
         ),
     )
 }
@@ -149,6 +152,7 @@ fun HomeContent(
                             Column(Modifier.weight(1f)) { CardStatusCard(state.status, actions) }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
                                 ReviewSection(state, actions)
+                                EnhanceSection(actions)
                                 LastImportSection(state.visibleLastImport)
                             }
                         }
@@ -159,6 +163,7 @@ fun HomeContent(
                         ) {
                             CardStatusCard(state.status, actions)
                             ReviewSection(state, actions)
+                            EnhanceSection(actions)
                             LastImportSection(state.visibleLastImport)
                         }
                     }

@@ -39,6 +39,7 @@
 | `storage` | 카드 감지, 카드 파일 접근(경로/SAF), 연결 알림 | `CardModels.kt`(계약), `CardMonitorImpl.kt` |
 | `importer` | 스캔, 복사·검증·삭제, 포그라운드 서비스 | `ImportModels.kt`(계약), `ImportControllerImpl.kt`, `ImportService.kt`, `ImportEngine.kt` |
 | `analysis` | 선명도·dHash·EXIF·영상 길이, 그룹 계산 | `AnalysisController.kt`(계약), `Sharpness.kt`, `DHash.kt`, `Grouping.kt` |
+| `enhance` | 색감 프리셋 보정, 새 JPG 저장 | `PhotoEnhancer.kt`(계약), `PresetEngine.kt`, `PresetRecipe.kt`, `JpegRenderer.kt` |
 | `trash` | 휴지통 이동·복원·영구 삭제 | `TrashManager.kt`(계약), `TrashManagerImpl.kt` |
 | `update` | 자동 업데이트 | `UpdateModels.kt`(계약), `UpdateControllerImpl.kt` |
 | `diagnostics` | 비정상 종료 기록 | `CrashReporter.kt` |
@@ -119,6 +120,14 @@
 ### 4.5 영상
 - `MediaMetadataRetriever`로 길이·해상도·촬영 시각. 흐림 판정 없음. ≤ 3초는 "실수 촬영 후보".
 
+### 4.6 사진 보정 (`enhance`)
+- 프리셋 4가지: 자동 보정(사진 통계로 화이트밸런스·검은 점), 전문가풍, 맑은 필름, 빈티지 필름. AI 없이 톤 곡선·색·선명도만 쓴다. 값은 `PresetRecipe.kt`.
+- `PresetEngine`은 순수 Kotlin. 128줄씩 제자리에서 처리해 큰 사진도 비트맵 하나만 메모리에 올린다. 그림자 구역·부분 대비는 긴 변 600px로 줄인 지도에서 계산하고 반경은 사진 크기에 비례한다(미리보기 = 저장 결과).
+- 강도 = 원본과 프리셋 결과를 섞는 비율. 미리보기도 같은 비율로 겹쳐 그린다.
+- JPG만 연다. sRGB로 처리하고 품질 95로 저장. EXIF(촬영 시각·카메라·노출·회전·위치)를 옮기고 내장 썸네일은 옮기지 않는다.
+- 원본은 읽기만 한다. 결과는 앱 캐시에 완성한 뒤 MediaStore로 `DCIM/PhotoCull/<원본 이름>_edit.jpg`에 저장한다(다 쓰기 전에는 갤러리에 보이지 않고, 이름이 겹치면 번호가 붙는다).
+- 한계: 값은 햇빛 아래 인물 사진 한 장으로 맞췄다. 다른 장면에서 과하면 강도로 줄인다.
+
 ---
 
 ## 5. 화면
@@ -172,6 +181,11 @@
 ### 5.7 시작(온보딩) — 주요 행동: "계속"
 - "시작하기 전에" + 단계 목록: ① 모든 파일 접근(필수, 이유) [허용하러 가기] ② 알림(권장) [허용]. 허용되면 체크 표시(화면 복귀 시 재확인). 필수 권한이 있어야 [계속] 활성.
 
+### 5.8 사진 보정 — 주요 행동: "새 사진으로 저장"
+- 홈의 [사진 보정] → 시스템 사진 선택기(JPG만)가 바로 뜬다. 취소하면 Empty([사진 고르기]).
+- 큰 미리보기 + [원본 보기] 토글 + 프리셋 4개(그 사진에 입힌 썸네일, 고른 것은 테두리 + 체크) + 강도 0~100%(기본 100%). 펼침 화면은 왼쪽 사진, 오른쪽 조절.
+- 저장하면 스낵바로 위치와 이름을 알린다. 저장 중 화면을 나가도 끝까지 저장한다.
+
 ---
 
 ## 6. 자동 업데이트
@@ -193,6 +207,7 @@
 | 용도 | 경로 |
 |---|---|
 | 가져온 파일 | `/storage/emulated/0/DCIM/R10/` (설정 가능, 월별 하위 폴더 선택) |
+| 보정한 사진 | `/storage/emulated/0/DCIM/PhotoCull/` |
 | 휴지통 | `/storage/emulated/0/DCIM/.PhotoCullTrash/` (`.nomedia`) |
 | DB | 앱 내부 `photocull.db` |
 | 업데이트 APK | `cacheDir/update/` |

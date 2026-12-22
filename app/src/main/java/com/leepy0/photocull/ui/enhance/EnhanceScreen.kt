@@ -1,0 +1,380 @@
+package com.leepy0.photocull.ui.enhance
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Compare
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.window.core.layout.WindowSizeClass
+import com.leepy0.photocull.R
+import com.leepy0.photocull.enhance.EnhanceFailure
+import com.leepy0.photocull.enhance.EnhancePhoto
+import com.leepy0.photocull.enhance.PhotoEnhancerImpl
+import com.leepy0.photocull.enhance.PhotoPreset
+import com.leepy0.photocull.ui.LocalAppContainer
+import com.leepy0.photocull.ui.components.BottomActionBar
+import com.leepy0.photocull.ui.components.EmptyState
+import com.leepy0.photocull.ui.components.ErrorState
+import com.leepy0.photocull.ui.components.IosTopBar
+import com.leepy0.photocull.ui.components.LoadingState
+import com.leepy0.photocull.ui.components.PrimaryActionButton
+import com.leepy0.photocull.ui.theme.Spacing
+import com.leepy0.photocull.ui.theme.ViewerColors
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** 사진 보정 화면이 부르는 동작(스크린샷 테스트에서는 기본값 = 아무것도 안 함) */
+@Immutable
+data class EnhanceActions(
+    val onBack: () -> Unit = {},
+    val onPick: () -> Unit = {},
+    val onSelectPreset: (PhotoPreset) -> Unit = {},
+    val onStrength: (Int) -> Unit = {},
+    val onShowOriginal: (Boolean) -> Unit = {},
+    val onSave: () -> Unit = {},
+)
+
+/** 사진 보정. 처음 열면 바로 사진 선택기를 띄운다. */
+@Composable
+fun EnhanceScreen(onBack: () -> Unit) {
+    val container = LocalAppContainer.current
+    val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) vm.open(uri) }
+    val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.SingleMimeType("image/jpeg"))) }
+
+    var pickerShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!pickerShown) {
+            pickerShown = true
+            pick()
+        }
+    }
+    LaunchedEffect(vm) {
+        vm.messages.collect { message ->
+            snackbar.currentSnackbarData?.dismiss()
+            launch { snackbar.showSnackbar(message.text(context), duration = SnackbarDuration.Long) }
+        }
+    }
+
+    EnhanceContent(
+        state = state,
+        actions = EnhanceActions(
+            onBack = onBack,
+            onPick = pick,
+            onSelectPreset = vm::selectPreset,
+            onStrength = vm::setStrength,
+            onShowOriginal = vm::setShowOriginal,
+            onSave = vm::save,
+        ),
+        snackbarHostState = snackbar,
+    )
+}
+
+@Composable
+fun EnhanceContent(
+    state: EnhanceUiState,
+    actions: EnhanceActions,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    Scaffold(
+        topBar = {
+            IosTopBar(
+                title = { Text(stringResource(R.string.enhance_title), style = MaterialTheme.typography.titleMedium) },
+                navigationIcon = {
+                    IconButton(onClick = actions.onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (state.phase is EnhancePhase.Ready) {
+                        TextButton(onClick = actions.onPick, enabled = !state.saving) { Text(stringResource(R.string.enhance_pick_other)) }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            if (state.phase is EnhancePhase.Ready) {
+                BottomActionBar {
+                    PrimaryActionButton(
+                        stringResource(if (state.saving) R.string.enhance_saving else R.string.enhance_save),
+                        onClick = actions.onSave,
+                        enabled = state.canSave,
+                    )
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            when (val phase = state.phase) {
+                EnhancePhase.Empty -> EmptyState(
+                    icon = Icons.Outlined.AddPhotoAlternate,
+                    title = stringResource(R.string.enhance_empty_title),
+                    body = stringResource(R.string.enhance_empty_body),
+                    actionLabel = stringResource(R.string.enhance_pick),
+                    onAction = actions.onPick,
+                )
+                EnhancePhase.Loading -> LoadingState(stringResource(R.string.enhance_loading))
+                is EnhancePhase.Failed -> {
+                    val (title, cause) = phase.failure.openTexts()
+                    ErrorState(
+                        title = stringResource(title),
+                        cause = stringResource(cause),
+                        fix = stringResource(R.string.enhance_error_fix),
+                        onRetry = actions.onPick,
+                        retryLabel = stringResource(R.string.enhance_pick),
+                    )
+                }
+                is EnhancePhase.Ready -> Editor(phase.photo, state, actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Editor(photo: EnhancePhoto, state: EnhanceUiState, actions: EnhanceActions) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp) {
+            // 펼친 화면: 왼쪽 사진, 오른쪽 조절
+            Row(Modifier.fillMaxSize()) {
+                Preview(photo, state, Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.width(Spacing.gridCellMin * 3).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Spacing.m),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterVertically),
+                ) { Controls(photo, state, actions) }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Preview(photo, state, Modifier.weight(1f).fillMaxWidth())
+                Column(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Controls(photo, state, actions)
+                }
+            }
+        }
+    }
+}
+
+/** 원본 위에 보정본을 강도만큼 비치게 겹친다(저장 결과와 같은 계산) */
+@Composable
+private fun Preview(photo: EnhancePhoto, state: EnhanceUiState, modifier: Modifier = Modifier) {
+    val description = if (state.showOriginal) {
+        stringResource(R.string.enhance_preview_original)
+    } else {
+        stringResource(R.string.enhance_preview_desc, stringResource(state.preset.labelRes), state.strength)
+    }
+    Box(modifier.background(ViewerColors.background), contentAlignment = Alignment.Center) {
+        Photo(photo.preview, Modifier.fillMaxSize().semantics { contentDescription = description })
+        if (!state.showOriginal) {
+            if (state.edited != null) {
+                Photo(state.edited, Modifier.fillMaxSize(), alpha = state.strength / 100f)
+            } else {
+                CircularProgressIndicator(color = ViewerColors.onScrim)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Photo(bitmap: Bitmap, modifier: Modifier, contentScale: ContentScale = ContentScale.Fit, alpha: Float = 1f) {
+    Image(remember(bitmap) { bitmap.asImageBitmap() }, contentDescription = null, modifier = modifier, contentScale = contentScale, alpha = alpha)
+}
+
+@Composable
+private fun Controls(photo: EnhancePhoto, state: EnhanceUiState, actions: EnhanceActions) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            photo.fileName,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        FilterChip(
+            selected = state.showOriginal,
+            onClick = { actions.onShowOriginal(!state.showOriginal) },
+            label = { Text(stringResource(R.string.enhance_compare)) },
+            leadingIcon = {
+                Icon(
+                    if (state.showOriginal) Icons.Outlined.Check else Icons.Outlined.Compare,
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            },
+        )
+    }
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        PhotoPreset.entries.forEach { preset ->
+            PresetOption(
+                preset = preset,
+                thumbnail = photo.thumbnails[preset],
+                selected = preset == state.preset,
+                enabled = !state.saving,
+                onClick = { actions.onSelectPreset(preset) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+    val strengthLabel = stringResource(R.string.enhance_strength)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+        Text(strengthLabel, style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = state.strength.toFloat(),
+            onValueChange = { actions.onStrength(it.roundToInt()) },
+            valueRange = 0f..100f,
+            enabled = !state.saving,
+            modifier = Modifier.weight(1f).semantics { contentDescription = strengthLabel },
+        )
+        Text(
+            stringResource(R.string.enhance_strength_value, state.strength),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(Spacing.xxl),
+        )
+    }
+}
+
+/** 프리셋을 입힌 작은 사진 + 이름. 고른 것은 강조 색 테두리 + 체크 아이콘 */
+@Composable
+private fun PresetOption(
+    preset: PhotoPreset,
+    thumbnail: Bitmap?,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = MaterialTheme.shapes.small
+    val accent = MaterialTheme.colorScheme.primary
+    Column(
+        modifier
+            .clip(shape)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = Spacing.touchTarget),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            if (thumbnail != null) Photo(thumbnail, Modifier.fillMaxSize(), ContentScale.Crop)
+            if (selected) {
+                Box(Modifier.fillMaxSize().border(Spacing.xxs, accent, shape))
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(Spacing.xs)
+                        .size(Spacing.iconMedium)
+                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
+                )
+            }
+        }
+        Text(
+            stringResource(preset.labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+private val PhotoPreset.labelRes: Int
+    get() = when (this) {
+        PhotoPreset.AUTO -> R.string.enhance_preset_auto
+        PhotoPreset.PRO -> R.string.enhance_preset_pro
+        PhotoPreset.CLEAR_FILM -> R.string.enhance_preset_clear_film
+        PhotoPreset.VINTAGE_FILM -> R.string.enhance_preset_vintage_film
+    }
+
+/** 제목 · 이유 */
+private fun EnhanceFailure.openTexts(): Pair<Int, Int> = when (this) {
+    EnhanceFailure.NOT_JPEG -> R.string.enhance_error_not_jpeg_title to R.string.enhance_error_not_jpeg_cause
+    EnhanceFailure.TOO_LARGE -> R.string.enhance_error_too_large_title to R.string.enhance_error_too_large_cause
+    EnhanceFailure.UNREADABLE, EnhanceFailure.NOT_SAVED ->
+        R.string.enhance_error_unreadable_title to R.string.enhance_error_unreadable_cause
+}
+
+private fun EnhanceMessage.text(context: Context): String = when (this) {
+    is EnhanceMessage.Saved -> context.getString(R.string.enhance_saved, PhotoEnhancerImpl.SAVE_FOLDER, fileName)
+    EnhanceMessage.PreviewFailed -> context.getString(R.string.enhance_preview_failed)
+    is EnhanceMessage.SaveFailed -> context.getString(
+        when (failure) {
+            EnhanceFailure.TOO_LARGE -> R.string.enhance_save_too_large
+            EnhanceFailure.UNREADABLE, EnhanceFailure.NOT_JPEG -> R.string.enhance_save_missing
+            EnhanceFailure.NOT_SAVED -> R.string.enhance_save_failed
+        },
+    )
+}

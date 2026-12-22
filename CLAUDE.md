@@ -18,7 +18,7 @@
 
 ## 코드 규칙
 
-- Kotlin, Jetpack Compose, Material 3. 단일 모듈, 패키지로 계층 분리(`data` / `storage` / `importer` / `analysis` / `trash` / `update` / `ui`).
+- Kotlin, Jetpack Compose, Material 3. 단일 모듈, 패키지로 계층 분리(`data` / `storage` / `importer` / `analysis` / `enhance` / `trash` / `update` / `ui`).
 - DI는 수동: `AppContainer`(앱 전역 객체). 화면에서는 `LocalAppContainer.current`, ViewModel은 `viewModel { XViewModel(container) }`.
 - 화면 = `XScreen`(ViewModel 연결) + `XContent`(상태와 콜백만 받는 stateless). 스크린샷 테스트는 `XContent`에 가짜 상태를 넣어 찍는다.
 - 화면 상태는 Loading / Empty / Error / Content 4상태를 모두 그린다(`ui/components/StateViews.kt`).
