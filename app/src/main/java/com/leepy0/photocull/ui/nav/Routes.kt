@@ -11,6 +11,7 @@ enum class ReviewTab { BLUR, BURST, VIDEO }
 @Serializable object TrashRoute
 @Serializable object SettingsRoute
 @Serializable object ImportRoute
+@Serializable object EnhanceRoute
 @Serializable data class GroupRoute(val groupId: Long)
 
 /** [firstRun]: 앱 시작 때 필수 권한이 없어 올린 시작 화면(뒤로 가면 앱을 닫는다) */

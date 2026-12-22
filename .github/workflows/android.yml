@@ -9,7 +9,9 @@
 #
 # Google Play(play 빌드, AAB):
 #   - 모든 실행에서 bundlePlayRelease로 AAB를 만들어 아티팩트로 올린다.
-#   - 정식 릴리스가 만들어지고 Secret PLAY_SERVICE_ACCOUNT_JSON이 있으면 같은 버전을 Play 내부 테스트 트랙에 올린다.
+#   - 정식 릴리스가 만들어지면 같은 버전을 Play 내부 테스트 트랙에 올린다. 키 파일 없이 Workload Identity 제휴로 인증한다
+#     (Google Cloud 프로젝트 photocull-play-upload, 이 저장소의 main 실행만 허용).
+#   - Play 업로드만 실패했으면 main에서 수동 실행하며 play_upload를 켜서 다시 올린다.
 #   - 수동 실행에서 aab_draft를 켜면 AAB를 비공개 초안 릴리스(play-aab-<sha>)에 붙인다(Play Console 첫 업로드용).
 name: Android
 
@@ -24,9 +26,14 @@ on:
         description: 'AAB를 비공개 초안 릴리스에 붙이기(Play Console 첫 업로드용)'
         type: boolean
         default: false
+      play_upload:
+        description: '릴리스 없이 Play 내부 테스트에만 다시 올리기(main에서만)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  id-token: write # Google Cloud 키 없는 인증(OIDC)
 
 concurrency:
   group: android-${{ github.ref }}
@@ -190,24 +197,22 @@ jobs:
           echo "### v$VERSION 릴리스 완료" >> "$GITHUB_STEP_SUMMARY"
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check Play upload key
-        id: play
-        if: steps.release.outputs.publish == 'true'
-        env:
-          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -n "$PLAY_JSON" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=Play 업로드 건너뜀::Secret PLAY_SERVICE_ACCOUNT_JSON이 없어 Play에 올리지 않습니다. AAB는 아티팩트로 받을 수 있습니다."
-          fi
+      # GitHub OIDC 토큰은 몇 분 만에 만료되므로 업로드 바로 앞에서 인증한다.
+      - name: Authenticate to Google Cloud
+        id: gcp
+        if: steps.release.outputs.publish == 'true' || (inputs.play_upload && github.ref == 'refs/heads/main' && steps.signing.outputs.available == 'true')
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: photocull-play-upload
+          workload_identity_provider: projects/240222269753/locations/global/workloadIdentityPools/github-actions/providers/photocull
+          service_account: photocull-uploader@photocull-play-upload.iam.gserviceaccount.com
 
       # 정식 릴리스와 같은 버전을 Play 내부 테스트 트랙에 올린다. 앱이 아직 초안이면 vars.PLAY_RELEASE_STATUS=draft로 둔다.
       - name: Upload to Google Play (internal)
-        if: steps.play.outputs.available == 'true'
+        if: steps.gcp.outcome == 'success'
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.gcp.outputs.credentials_file_path }}
           packageName: io.github.leepy0.photocull
           releaseFiles: app/build/outputs/bundle/playRelease/app-play-release.aab
           mappingFile: app/build/outputs/mapping/playRelease/mapping.txt

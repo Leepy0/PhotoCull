@@ -52,6 +52,7 @@ import com.leepy0.photocull.AppDestinations
 import com.leepy0.photocull.R
 import com.leepy0.photocull.data.review.ReviewCounts
 import com.leepy0.photocull.ui.LocalAppContainer
+import com.leepy0.photocull.ui.enhance.EnhanceScreen
 import com.leepy0.photocull.ui.home.HomeScreen
 import com.leepy0.photocull.ui.importer.ImportScreen
 import com.leepy0.photocull.ui.onboarding.OnboardingScreen
@@ -82,7 +83,7 @@ private val topLevels = listOf(
 
 /**
  * 하단 탭 4개(홈·검토·휴지통·설정). 접힌 화면은 하단 내비게이션 바, 펼친 화면은 내비게이션 레일.
- * 가져오기·그룹·온보딩 같은 흐름 화면에서는 탭을 숨긴다.
+ * 가져오기·사진 보정·그룹·온보딩 같은 흐름 화면에서는 탭을 숨긴다.
  * - 시작 화면은 언제나 홈. 필수 권한이 없으면([startOnboarding]) 처음 한 번 시작(온보딩) 화면을 그 위에 올린다.
  * - 하단 탭을 오가도 각 탭의 상태(검토의 탭·선택·스크롤 포함)를 되살린다. 홈·알림이 특정 검토 탭을 열 때는
  *   [ReviewEvents.requestTab]으로 이미 있는 검토 화면의 탭만 바꾼다.
@@ -174,7 +175,11 @@ fun AppNavHost(
                     onOpenTrash = dropUnlessResumed { navController.navigateTopLevel(TrashRoute) },
                     onOpenUpdate = { showUpdate = true },
                     onOpenOnboarding = dropUnlessResumed { navController.navigate(OnboardingRoute()) { launchSingleTop = true } },
+                    onOpenEnhance = dropUnlessResumed { navController.navigate(EnhanceRoute) { launchSingleTop = true } },
                 )
+            }
+            composable<EnhanceRoute> {
+                EnhanceScreen(onBack = dropUnlessResumed { navController.popBackStack() })
             }
             composable<ReviewRoute> { entry ->
                 val owner = LocalLifecycleOwner.current

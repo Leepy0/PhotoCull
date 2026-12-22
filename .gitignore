@@ -11,6 +11,7 @@ captures/
 *.jks
 *.p12
 *.keystore
+gha-creds-*.json
 
 # 에이전트 작업용 worktree
 .claude/worktrees/

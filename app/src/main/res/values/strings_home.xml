@@ -57,6 +57,10 @@
     <string name="home_analysis_waiting">사진 분석 준비 중</string>
     <string name="home_analysis_hint">끝나는 대로 목록이 늘어납니다</string>
 
+    <!-- 사진 보정 -->
+    <string name="home_enhance_title">사진 보정</string>
+    <string name="home_enhance_body">JPG에 색감 프리셋을 입혀 새 사진으로 저장합니다</string>
+
     <!-- 마지막 가져오기 -->
     <string name="home_last_title">마지막 가져오기</string>
     <!-- 오늘 · 300개 이동 -->

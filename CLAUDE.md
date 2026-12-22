@@ -18,7 +18,7 @@
 
 ## 코드 규칙
 
-- Kotlin, Jetpack Compose, Material 3. 단일 모듈, 패키지로 계층 분리(`data` / `storage` / `importer` / `analysis` / `trash` / `update` / `ui`).
+- Kotlin, Jetpack Compose, Material 3. 단일 모듈, 패키지로 계층 분리(`data` / `storage` / `importer` / `analysis` / `enhance` / `trash` / `update` / `ui`).
 - DI는 수동: `AppContainer`(앱 전역 객체). 화면에서는 `LocalAppContainer.current`, ViewModel은 `viewModel { XViewModel(container) }`.
 - 화면 = `XScreen`(ViewModel 연결) + `XContent`(상태와 콜백만 받는 stateless). 스크린샷 테스트는 `XContent`에 가짜 상태를 넣어 찍는다.
 - 화면 상태는 Loading / Empty / Error / Content 4상태를 모두 그린다(`ui/components/StateViews.kt`).
@@ -48,4 +48,5 @@
 - 빌드 변형(flavor) 두 개: `github`(APK, GitHub Releases + 앱 안 자동 업데이트)와 `play`(AAB, Google Play 내부 테스트 트랙). 코드에서는 `BuildConfig.SELF_UPDATE`로 나눈다.
 - play 빌드는 `REQUEST_INSTALL_PACKAGES`·`INTERNET`·`ACCESS_NETWORK_STATE`와 업데이트 수신기를 빼고(`app/src/play/AndroidManifest.xml`), 업데이트 관련 설정 항목을 숨긴다. play 빌드에 네트워크 기능을 넣으면 Play Console의 데이터 보안 답변도 고쳐야 한다.
 - Play는 Play 앱 서명을 쓴다. CI의 기존 키는 업로드 키이고, Play에서 받은 앱은 Google 키로 서명돼 GitHub APK와 서로 덮어 설치되지 않는다.
-- main에 정식 릴리스가 만들어지고 Secret `PLAY_SERVICE_ACCOUNT_JSON`이 있으면 CI가 같은 버전 AAB를 내부 테스트 트랙에 올린다.
+- main에 정식 릴리스가 만들어지면 CI가 같은 버전 AAB를 내부 테스트 트랙에 올린다. 키 파일은 없고 Workload Identity 제휴(Google Cloud 프로젝트 `photocull-play-upload`, 이 저장소의 main 실행만 허용)로 인증한다.
+- Play 업로드만 실패하면 main에서 워크플로를 수동 실행하며 `play_upload`를 켠다(릴리스는 다시 만들지 않는다).
