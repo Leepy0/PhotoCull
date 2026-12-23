@@ -97,6 +97,21 @@ jobs:
           PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease -Proborazzi.test.record=true
 
+      - name: Print shots (temporary)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          for f in glob.glob('app/build/test-results/testGithubDebugUnitTest/*.xml'):
+              t = open(f, encoding='utf-8').read()
+              for m in re.finditer(r'<testcase name="([^"]+)" classname="([^"]+)"[^>]*>\s*<failure message="([^"]{0,1500})', t):
+                  print('@@FAIL', m[2], m[1], m[3])
+          PY
+          sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
+          for f in app/build/outputs/roborazzi/*.png; do
+            echo "@@IMG $(basename "$f" .png) $(convert "$f" -resize 33.4% -quality 72 jpg:- | base64 -w0)"
+          done
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
