@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import coil3.asImage
@@ -43,12 +44,26 @@ fun ComposeContentTestRule.capture(
     setContent { ScreenshotFrame(dark, content) }
     waitForIdle()
     onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    val d = density.density
+    onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().forEach { n ->
+        val t = n.touchBoundsInRoot
+        val c = n.config
+        val text = c.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" ") { it.text }
+        val desc = c.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString(" ")
+        val role = c.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Role)
+        val state = c.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription)
+        println("@@NODE|$name|${(t.width / d).toInt()}x${(t.height / d).toInt()}|${(n.size.width / d).toInt()}x${(n.size.height / d).toInt()}|$role|t=$text|d=$desc|s=$state".replace("\n", " "))
+    }
 }
 
 @Composable
 fun ScreenshotFrame(dark: Boolean = false, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalInspectionMode provides true,
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+            androidx.compose.ui.platform.LocalDensity.current.density,
+            System.getenv("UX_FONT")?.toFloatOrNull() ?: 1f,
+        ),
         LocalAsyncImagePreviewHandler provides fakePhotoHandler,
     ) {
         PhotoCullTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
