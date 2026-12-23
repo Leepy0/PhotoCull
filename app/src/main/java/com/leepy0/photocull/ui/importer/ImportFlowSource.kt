@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.importer
 
+import com.leepy0.photocull.data.db.TrashSummary
+import kotlinx.coroutines.flow.flowOf
 import android.content.Intent
 import android.net.Uri
 import com.leepy0.photocull.AppContainer
@@ -23,6 +25,9 @@ interface ImportFlowSource {
     fun reviewCounts(): Flow<ReviewCounts>
     fun settings(): Flow<AppSettings>
 
+    /** 휴지통을 비우면 생기는 공간 안내 */
+    fun trashSummary(): Flow<TrashSummary> = flowOf(TrashSummary())
+
     fun scan()
     fun start(moveMode: Boolean)
     fun cancel()
@@ -32,7 +37,9 @@ interface ImportFlowSource {
 
     /** [CardState.NeedsAccess]일 때 폴더 승인 화면 인텐트. 볼륨이 사라졌으면 null */
     fun createAccessIntent(volumeId: String): Intent?
-    fun onAccessGranted(volumeId: String, treeUri: Uri)
+
+    /** 쓸 수 없는 폴더를 골랐으면 false */
+    fun onAccessGranted(volumeId: String, treeUri: Uri): Boolean
 }
 
 open class ContainerImportFlowSource(private val container: AppContainer) : ImportFlowSource {
@@ -42,6 +49,7 @@ open class ContainerImportFlowSource(private val container: AppContainer) : Impo
 
     override fun reviewCounts(): Flow<ReviewCounts> = container.review.counts()
     override fun settings(): Flow<AppSettings> = container.settings.settings
+    override fun trashSummary(): Flow<TrashSummary> = container.review.trashSummary()
 
     override fun scan() = container.importController.scan()
     override fun start(moveMode: Boolean) = container.importController.start(moveMode)

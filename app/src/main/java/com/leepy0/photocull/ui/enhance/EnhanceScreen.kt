@@ -1,5 +1,12 @@
 package com.leepy0.photocull.ui.enhance
 
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.material3.SnackbarResult
+import androidx.core.content.ContextCompat
+import com.leepy0.photocull.enhance.SavedPhoto
+import com.leepy0.photocull.ui.viewer.ViewerOutlinedButton
+import androidx.compose.foundation.layout.widthIn
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -49,10 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,28 +101,36 @@ data class EnhanceActions(
     val onSave: () -> Unit = {},
 )
 
-/** 사진 보정. 처음 열면 바로 사진 선택기를 띄운다. */
+/** 사진 보정. 무엇을 하는 화면인지 먼저 보여주고, [사진 고르기]를 눌러 선택기를 연다. */
 @Composable
 fun EnhanceScreen(onBack: () -> Unit) {
     val container = LocalAppContainer.current
-    val vm: EnhanceViewModel = viewModel { EnhanceViewModel(container) }
-    val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val vm: EnhanceViewModel = viewModel {
+        val app = context.applicationContext
+        EnhanceViewModel(container) { message ->
+            ContextCompat.getMainExecutor(app).execute { Toast.makeText(app, message.text(app), Toast.LENGTH_LONG).show() }
+        }
+    }
+    val state by vm.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) vm.open(uri) }
     val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.SingleMimeType("image/jpeg"))) }
 
-    var pickerShown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!pickerShown) {
-            pickerShown = true
-            pick()
-        }
-    }
     LaunchedEffect(vm) {
         vm.messages.collect { message ->
             snackbar.currentSnackbarData?.dismiss()
-            launch { snackbar.showSnackbar(message.text(context), duration = SnackbarDuration.Long) }
+            launch {
+                val saved = (message as? EnhanceMessage.Saved)?.photo
+                val result = snackbar.showSnackbar(
+                    message = message.text(context),
+                    actionLabel = saved?.let { context.getString(R.string.enhance_view_saved) },
+                    duration = SnackbarDuration.Long,
+                )
+                if (saved != null && result == SnackbarResult.ActionPerformed && !context.viewPhoto(saved)) {
+                    snackbar.showSnackbar(context.getString(R.string.enhance_view_failed))
+                }
+            }
         }
     }
 
@@ -145,7 +157,7 @@ fun EnhanceContent(
     Scaffold(
         topBar = {
             IosTopBar(
-                title = { Text(stringResource(R.string.enhance_title), style = MaterialTheme.typography.titleMedium) },
+                title = { Text(stringResource(R.string.enhance_title)) },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -203,7 +215,7 @@ private fun Editor(photo: EnhancePhoto, state: EnhanceUiState, actions: EnhanceA
         if (maxWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp) {
             // 펼친 화면: 왼쪽 사진, 오른쪽 조절
             Row(Modifier.fillMaxSize()) {
-                Preview(photo, state, Modifier.weight(1f).fillMaxHeight())
+                Preview(photo, state, actions, Modifier.weight(1f).fillMaxHeight())
                 Column(
                     Modifier.width(Spacing.gridCellMin * 3).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Spacing.m),
                     verticalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterVertically),
@@ -211,7 +223,7 @@ private fun Editor(photo: EnhancePhoto, state: EnhanceUiState, actions: EnhanceA
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                Preview(photo, state, Modifier.weight(1f).fillMaxWidth())
+                Preview(photo, state, actions, Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Controls(photo, state, actions)
                 }
@@ -220,23 +232,45 @@ private fun Editor(photo: EnhancePhoto, state: EnhanceUiState, actions: EnhanceA
     }
 }
 
-/** 원본 위에 보정본을 강도만큼 비치게 겹친다(저장 결과와 같은 계산) */
+/** 원본 위에 보정본을 강도만큼 비치게 겹친다(저장 결과와 같은 계산). 두 손가락·두 번 누르기로 확대해 자세히 본다. */
 @Composable
-private fun Preview(photo: EnhancePhoto, state: EnhanceUiState, modifier: Modifier = Modifier) {
+private fun Preview(photo: EnhancePhoto, state: EnhanceUiState, actions: EnhanceActions, modifier: Modifier = Modifier) {
+    val zoom = remember(photo) { PreviewZoom() }
     val description = if (state.showOriginal) {
         stringResource(R.string.enhance_preview_original)
     } else {
         stringResource(R.string.enhance_preview_desc, stringResource(state.preset.labelRes), state.strength)
     }
     Box(modifier.background(ViewerColors.background), contentAlignment = Alignment.Center) {
-        Photo(photo.preview, Modifier.fillMaxSize().semantics { contentDescription = description })
-        if (!state.showOriginal) {
-            if (state.edited != null) {
+        Box(Modifier.fillMaxSize().previewZoom(zoom)) {
+            Photo(photo.preview, Modifier.fillMaxSize().semantics { contentDescription = description })
+            if (!state.showOriginal && state.edited != null) {
                 Photo(state.edited, Modifier.fillMaxSize(), alpha = state.strength / 100f)
-            } else {
-                CircularProgressIndicator(color = ViewerColors.onScrim)
             }
         }
+        when {
+            state.showOriginal || state.edited != null -> Unit
+            state.previewFailed -> PreviewFailed(onRetry = { actions.onSelectPreset(state.preset) })
+            else -> CircularProgressIndicator(color = ViewerColors.onScrim)
+        }
+    }
+}
+
+/** 미리보기를 만들지 못했을 때 그 자리에서 알리고 다시 시도하게 한다(뒤에는 원본이 보인다) */
+@Composable
+private fun PreviewFailed(onRetry: () -> Unit) {
+    Column(
+        Modifier.padding(Spacing.m).background(ViewerColors.scrim, MaterialTheme.shapes.medium).padding(Spacing.m),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        Text(
+            stringResource(R.string.enhance_preview_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = ViewerColors.onScrim,
+            textAlign = TextAlign.Center,
+        )
+        ViewerOutlinedButton(text = stringResource(R.string.action_retry), icon = null, onClick = onRetry)
     }
 }
 
@@ -295,7 +329,7 @@ private fun Controls(photo: EnhancePhoto, state: EnhanceUiState, actions: Enhanc
             stringResource(R.string.enhance_strength_value, state.strength),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(Spacing.xxl),
+            modifier = Modifier.widthIn(min = Spacing.xxl),
         )
     }
 }
@@ -346,7 +380,8 @@ private fun PresetOption(
             stringResource(preset.labelRes),
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
         )
     }
 }
@@ -368,8 +403,7 @@ private fun EnhanceFailure.openTexts(): Pair<Int, Int> = when (this) {
 }
 
 private fun EnhanceMessage.text(context: Context): String = when (this) {
-    is EnhanceMessage.Saved -> context.getString(R.string.enhance_saved, PhotoEnhancerImpl.SAVE_FOLDER, fileName)
-    EnhanceMessage.PreviewFailed -> context.getString(R.string.enhance_preview_failed)
+    is EnhanceMessage.Saved -> context.getString(R.string.enhance_saved, PhotoEnhancerImpl.SAVE_FOLDER, photo.fileName)
     is EnhanceMessage.SaveFailed -> context.getString(
         when (failure) {
             EnhanceFailure.TOO_LARGE -> R.string.enhance_save_too_large
@@ -378,3 +412,12 @@ private fun EnhanceMessage.text(context: Context): String = when (this) {
         },
     )
 }
+
+/** 갤러리 앱으로 저장한 사진을 연다. 열 앱이 없으면 false */
+private fun Context.viewPhoto(photo: SavedPhoto): Boolean = runCatching {
+    startActivity(
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(photo.uri, "image/jpeg")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+    )
+}.isSuccess

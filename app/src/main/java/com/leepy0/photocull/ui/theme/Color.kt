@@ -9,10 +9,12 @@ import androidx.compose.ui.graphics.Color
 // 색은 이 파일에서만 정의한다. 화면 코드는 MaterialTheme.colorScheme / LocalStatusColors만 쓴다.
 // 회색조 중심 + 강조 1색(파랑) + 상태 3색(정상/경고/오류).
 
-// iOS system colors. 그룹 배경 #F2F2F7 위에 흰 셀, 다크는 검정 위에 #1C1C1E 셀.
-private val Blue = Color(0xFF007AFF)
+// iOS 색 계열. 그룹 배경 #F2F2F7 위에 흰 셀, 다크는 검정 위에 #1C1C1E 셀.
+// 밝은 테마의 강조·오류·상태·보조 글자색은 iOS 원색보다 어둡다: 흰 셀·회색 배경에서 글자 대비 4.5:1 이상.
+private val Blue = Color(0xFF005FCC)
 private val BlueDark = Color(0xFF0A84FF)
-private val Red = Color(0xFFFF3B30)
+private val Red = Color(0xFFC9190F)
+private val SecondaryLabel = Color(0xFF5C5C63)
 private val RedDark = Color(0xFFFF453A)
 
 internal val LightColors = lightColorScheme(
@@ -20,7 +22,7 @@ internal val LightColors = lightColorScheme(
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD6E8FF),
     onPrimaryContainer = Color(0xFF003A80),
-    secondary = Color(0x993C3C43),
+    secondary = SecondaryLabel,
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFE5E5EA),
     onSecondaryContainer = Color(0xFF000000),
@@ -37,7 +39,7 @@ internal val LightColors = lightColorScheme(
     surface = Color(0xFFF2F2F7),
     onSurface = Color(0xFF000000),
     surfaceVariant = Color(0xFFE5E5EA),
-    onSurfaceVariant = Color(0x993C3C43), // secondary label
+    onSurfaceVariant = SecondaryLabel,
     surfaceTint = Color.Transparent,
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
@@ -107,11 +109,11 @@ data class StatusColors(
 )
 
 internal val LightStatusColors = StatusColors(
-    success = Color(0xFF34C759),
+    success = Color(0xFF1A7A35),
     onSuccess = Color(0xFFFFFFFF),
     successContainer = Color(0xFFDDF6E4),
     onSuccessContainer = Color(0xFF0B3D1A),
-    warning = Color(0xFFFF9500),
+    warning = Color(0xFF955600),
     onWarning = Color(0xFFFFFFFF),
     warningContainer = Color(0xFFFFEBCC),
     onWarningContainer = Color(0xFF5C3600),

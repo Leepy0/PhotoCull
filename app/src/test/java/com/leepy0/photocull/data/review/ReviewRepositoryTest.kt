@@ -1,5 +1,6 @@
 package com.leepy0.photocull.data.review
 
+import com.leepy0.photocull.data.db.TrashSummary
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -116,6 +117,33 @@ class ReviewRepositoryTest {
         assertThat(repo.blurCandidates().first().map { it.id }).containsExactly(blurry)
         assertThat(repo.videos().first().map { it.id }).containsExactly(video)
         assertThat(repo.counts().first()).isEqualTo(ReviewCounts(blur = 1, videos = 1, shortVideos = 0))
+    }
+
+    @Test
+    fun trashSummaryCountsUnitsAndAllBytes() = runBlocking<Unit> {
+        assertThat(repo.trashSummary().first()).isEqualTo(TrashSummary(0, 0))
+        item("IMG_0001.JPG", state = ReviewState.TRASHED, size = 100)
+        item("IMG_0001.CR3", state = ReviewState.TRASHED, size = 900, primary = false)
+        item("IMG_0002.JPG", state = ReviewState.TRASHED, size = 50)
+        item("IMG_0003.JPG", state = ReviewState.KEPT, size = 7)
+        assertThat(repo.trashSummary().first()).isEqualTo(TrashSummary(2, 1_050))
+    }
+
+    @Test
+    fun keptItemsCanBeReviewedAgainAndUndone() = runBlocking<Unit> {
+        val kept = item("IMG_0001.JPG", sharpness = 50.0, state = ReviewState.KEPT)
+        item("IMG_0002.JPG", sharpness = 50.0, state = ReviewState.TRASHED)
+        assertThat(repo.keptCount().first()).isEqualTo(1)
+        assertThat(repo.blurCandidates().first()).isEmpty()
+
+        val ids = repo.reviewKeptAgain()
+        assertThat(ids).containsExactly(kept)
+        assertThat(repo.keptCount().first()).isEqualTo(0)
+        assertThat(repo.blurCandidates().first().map { it.id }).containsExactly(kept)
+
+        repo.keep(ids)
+        assertThat(repo.keptCount().first()).isEqualTo(1)
+        assertThat(repo.blurCandidates().first()).isEmpty()
     }
 
     @Test

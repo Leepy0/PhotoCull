@@ -1,5 +1,8 @@
 package com.leepy0.photocull.ui.home
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,13 +67,13 @@ data class HomeActions(
     val onDismissResult: () -> Unit = {},
     val onRetryReview: () -> Unit = {},
     val onOpenEnhance: () -> Unit = {},
+    val onOpenTrash: () -> Unit = {},
 )
 
 /**
  * 홈. 맨 위에 카드 상태(가장 크게), 아래에 검토 대기·마지막 가져오기.
  * 주요 행동(하단 하나): 권한·폴더 승인이 필요하면 그것, 카드에 새 파일이 있으면 [가져오기], 아니면 [검토 계속].
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun HomeScreen(
     onOpenImport: () -> Unit,
@@ -83,12 +86,20 @@ fun HomeScreen(
     val container = LocalAppContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val wrongFolder = stringResource(R.string.import_folder_wrong)
     val folderAccess = rememberFolderAccessLauncher(
-        onGranted = vm::onFolderAccessGranted,
+        onGranted = { volumeId, uri ->
+            if (!vm.onFolderAccessGranted(volumeId, uri)) {
+                scope.launch { snackbar.showSnackbar(wrongFolder, duration = SnackbarDuration.Long) }
+            }
+        },
         onUnavailable = vm::refreshCard,
     )
     HomeContent(
         state = state,
+        snackbarHostState = snackbar,
         actions = HomeActions(
             onOpenImport = onOpenImport,
             onOpenReview = onOpenReview,
@@ -103,6 +114,7 @@ fun HomeScreen(
             onDismissResult = vm::dismissResult,
             onRetryReview = vm::retryReview,
             onOpenEnhance = onOpenEnhance,
+            onOpenTrash = onOpenTrash,
         ),
     )
 }
@@ -152,6 +164,7 @@ fun HomeContent(
                             Column(Modifier.weight(1f)) { CardStatusCard(state.status, actions) }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
                                 ReviewSection(state, actions)
+                                TrashSection(state.trash, actions)
                                 EnhanceSection(actions)
                                 LastImportSection(state.visibleLastImport)
                             }
@@ -163,6 +176,7 @@ fun HomeContent(
                         ) {
                             CardStatusCard(state.status, actions)
                             ReviewSection(state, actions)
+                            TrashSection(state.trash, actions)
                             EnhanceSection(actions)
                             LastImportSection(state.visibleLastImport)
                         }

@@ -52,7 +52,7 @@ class ImportControllerTest {
         override val state: StateFlow<CardState> = flow
         override fun refresh() {}
         override fun createAccessIntent(volumeId: String): Intent? = null
-        override fun onAccessGranted(volumeId: String, treeUri: Uri) {}
+        override fun onAccessGranted(volumeId: String, treeUri: Uri): Boolean = true
     }
 
     private class FakeAnalysis : AnalysisController {
@@ -156,6 +156,29 @@ class ImportControllerTest {
         controller.reset()
         assertThat(controller.state.value).isEqualTo(ImportState.Idle)
         h.assertSafetyInvariant()
+    }
+
+    @Test fun reconnectingACardClosesThePreviousResult() {
+        connect()
+        runBlocking { controller.runImport(moveModeOverride = false) }
+        assertThat(controller.state.value).isInstanceOf(ImportState.Finished::class.java)
+
+        // 카드를 뽑아도 결과는 남아 있고, 카드를 다시 꽂으면 닫혀서 새로 가져올 수 있다
+        monitor.flow.value = CardState.NotConnected
+        runBlocking { kotlinx.coroutines.delay(200) }
+        assertThat(controller.state.value).isInstanceOf(ImportState.Finished::class.java)
+        connect()
+        awaitState { it == ImportState.Idle }
+    }
+
+    @Test fun resultStaysWhileTheSameCardIsConnected() {
+        connect()
+        runBlocking { controller.runImport(moveModeOverride = false) }
+        monitor.flow.value = CardState.NoPermission
+        runBlocking { kotlinx.coroutines.delay(200) }
+        connect()
+        runBlocking { kotlinx.coroutines.delay(200) }
+        assertThat(controller.state.value).isInstanceOf(ImportState.Finished::class.java)
     }
 
     @Test fun startFromCardNotificationUsesSettingsMoveMode() {

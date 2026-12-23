@@ -78,8 +78,8 @@ class UpdateSheetScreenshotTest {
     @Test fun failed() = shot("update_sheet_failed") {
         update(
             UpdateState.Failed(
-                message = "업데이트를 확인하지 못했습니다\n인터넷에 연결되어 있지 않거나 서버가 응답하지 않습니다.",
-                fix = "네트워크 연결을 확인하고 다시 시도하세요.",
+                message = "업데이트 확인 실패\n인터넷 연결 없음 또는 서버 무응답",
+                fix = "네트워크 연결 확인 후 재시도",
                 info = null,
             ),
         )
@@ -88,8 +88,8 @@ class UpdateSheetScreenshotTest {
     @Test fun failedSignatureDark() = shot("update_sheet_failed_signature_dark", dark = true) {
         update(
             UpdateState.Failed(
-                message = "서명이 달라 업데이트할 수 없습니다\n설치된 앱과 새 버전의 서명 키가 다릅니다.",
-                fix = "기존 앱을 삭제하고 새 버전을 설치하세요. 가져온 사진은 지워지지 않습니다.",
+                message = "서명 불일치 · 업데이트 불가\n설치된 앱과 새 버전의 서명 키 다름",
+                fix = "기존 앱 삭제 후 새 버전 설치 · 가져온 사진은 유지됨",
                 info = info,
             ),
             local = true,

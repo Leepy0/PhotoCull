@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.importer
 
+import com.leepy0.photocull.data.db.TrashSummary
 import androidx.compose.runtime.Immutable
 import com.leepy0.photocull.analysis.AnalysisStatus
 import com.leepy0.photocull.data.review.ReviewCounts
@@ -21,6 +22,8 @@ data class ImportUiState(
     val moveMode: Boolean = true,
     /** 결과 화면의 [검토 시작] 문구. 아직 모르면 null */
     val counts: ReviewCounts? = null,
+    /** 공간이 모자랄 때 '휴지통을 비우면 생기는 공간' 안내 */
+    val trash: TrashSummary = TrashSummary(),
     val analysis: AnalysisStatus = AnalysisStatus(),
     /** [취소]를 눌러 멈추기를 기다리는 중 */
     val cancelRequested: Boolean = false,

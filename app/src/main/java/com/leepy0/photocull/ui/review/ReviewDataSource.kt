@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.data.db.TrashSummary
+import kotlinx.coroutines.flow.flowOf
 import com.leepy0.photocull.AppContainer
 import com.leepy0.photocull.analysis.AnalysisStatus
 import com.leepy0.photocull.data.review.GroupCard
@@ -23,6 +25,9 @@ interface ReviewDataSource {
     fun videos(): Flow<List<MediaCard>>
     fun settings(): Flow<AppSettings>
     val analysis: StateFlow<AnalysisStatus>
+
+    /** 휴지통을 비우면 생기는 공간 안내 */
+    fun trashSummary(): Flow<TrashSummary> = flowOf(TrashSummary())
 
     /**
      * 파일 이동·상태 변경처럼 중간에 끊기면 안 되는 작업을 돌리는 범위(앱 프로세스 범위).
@@ -60,6 +65,7 @@ class ContainerReviewDataSource(private val container: AppContainer) : ReviewDat
     override fun videos(): Flow<List<MediaCard>> = container.review.videos()
     override fun settings(): Flow<AppSettings> = container.settings.settings
     override val analysis: StateFlow<AnalysisStatus> get() = container.analysis.status
+    override fun trashSummary(): Flow<TrashSummary> = container.review.trashSummary()
     override val workScope: CoroutineScope get() = container.appScope
 
     override suspend fun setBlurSensitivity(value: BlurSensitivity) = container.settings.setBlurSensitivity(value)

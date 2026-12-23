@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.importer
 
+import com.leepy0.photocull.data.db.TrashSummary
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -125,7 +126,7 @@ class ImportScreenshotTest {
                 )
             }
         }
-        compose.onNodeWithText("실패 2개 · 카드에 그대로 있습니다").assertExists()
+        compose.onNodeWithText("실패 2개 · 카드에 그대로 있음").assertExists()
         compose.onAllNodesWithText("파일 보기").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/import_finished_expanded_phone.png")
@@ -161,5 +162,36 @@ class ImportScreenshotTest {
             ImportUiState(import = ImportState.Failed(ImportError.InsufficientSpace(14 * GB, 9 * GB)), card = ready),
             ImportActions(),
         )
+    }
+
+    @Test fun readyInsufficientSpaceWithTrash() = compose.capture("import_ready_no_space_trash_phone") {
+        ImportContent(
+            ImportUiState(
+                import = ImportState.Ready(ImportFakes.summary(freeBytes = 9_800 * MB)),
+                card = ready,
+                trash = TrashSummary(128, 3_400 * MB),
+            ),
+            ImportActions(),
+        )
+    }
+
+    @Test fun failedNoPermission() = compose.capture("import_failed_permission_phone") {
+        ImportContent(ImportUiState(import = ImportState.Failed(ImportError.NoPermission), card = ready), ImportActions())
+    }
+
+    @Test fun failedNoSpaceWithTrash() = compose.capture("import_failed_no_space_trash_phone") {
+        ImportContent(
+            ImportUiState(
+                import = ImportState.Failed(ImportError.InsufficientSpace(14 * GB, 9 * GB)),
+                card = ready,
+                trash = TrashSummary(128, 3_400 * MB),
+            ),
+            ImportActions(),
+        )
+    }
+
+    @Config(fontScale = 1.5f)
+    @Test fun readyLargeFont() = compose.capture("import_ready_phone_large_font") {
+        ImportContent(ImportUiState(import = ImportState.Ready(ImportFakes.summary()), card = ready), ImportActions())
     }
 }

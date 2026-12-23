@@ -13,7 +13,7 @@
 
     <!-- 선택 가능한 썸네일 -->
     <string name="thumb_open">크게 보기</string>
-    <string name="thumb_mark">삭제 대상</string>
+    <string name="thumb_mark">%1$s 삭제 대상</string>
 
     <!-- 하단 탭 -->
     <string name="nav_home">홈</string>
@@ -23,11 +23,12 @@
 
     <!-- 알림 채널 -->
     <string name="channel_card">카드 연결</string>
-    <string name="channel_card_desc">카메라 카드가 연결되면 알려줍니다</string>
+    <string name="channel_card_desc">카메라 카드 연결 알림</string>
     <string name="channel_import">가져오기 진행</string>
-    <string name="channel_import_desc">사진을 옮기는 동안 진행률을 표시합니다</string>
+    <string name="channel_import_desc">사진 옮기는 동안 진행률 표시</string>
     <string name="channel_result">가져오기 완료</string>
-    <string name="channel_result_desc">가져오기와 분석이 끝나면 결과를 알려줍니다</string>
+    <string name="channel_result_desc">가져오기·분석 완료 결과</string>
     <string name="channel_update">앱 업데이트</string>
-    <string name="channel_update_desc">새 버전이 나오면 알려줍니다</string>
+    <string name="channel_update_desc">새 버전 알림</string>
+    <string name="thumb_viewing">보는 중</string>
 </resources>

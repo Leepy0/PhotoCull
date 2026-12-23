@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.importer
 
+import com.leepy0.photocull.ui.components.SecondaryButton
+import androidx.compose.material3.SnackbarDuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +20,6 @@ import androidx.compose.material.icons.outlined.SdCardAlert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -71,6 +72,8 @@ data class ImportActions(
     val onStartReview: () -> Unit = {},
     /** 새 파일이 없을 때: 결과를 닫지 않고 검토로 */
     val onOpenReview: () -> Unit = {},
+    /** 공간이 모자랄 때: 앱 휴지통으로 */
+    val onOpenTrash: () -> Unit = {},
 )
 
 /**
@@ -78,7 +81,7 @@ data class ImportActions(
  * 카드 확인 → 요약(공간·카드 원본 선택) → 진행(나가도 계속) → 결과(실패 사유, 꺼내기 안내) → [검토 시작].
  */
 @Composable
-fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit) {
+fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit, onOpenTrash: () -> Unit) {
     val container = LocalAppContainer.current
     val vm: ImportViewModel = viewModel { ImportViewModel(container, createSavedStateHandle()) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -87,6 +90,9 @@ fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit) {
     val scope = rememberCoroutineScope()
     val settingsUnavailable = stringResource(R.string.import_settings_unavailable)
     val showSettingsError: () -> Unit = { scope.launch { snackbar.showSnackbar(settingsUnavailable) } }
+
+    val wrongFolder = stringResource(R.string.import_folder_wrong)
+    val showWrongFolder: () -> Unit = { scope.launch { snackbar.showSnackbar(wrongFolder, duration = SnackbarDuration.Long) } }
 
     var notificationsOk by remember { mutableStateOf(notificationsAllowed(context)) }
     // 시작 직전 알림 권한은 이 화면에서 한 번만 묻는다(거절해도 가져오기는 그대로 시작)
@@ -98,7 +104,7 @@ fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit) {
     }
 
     val folderAccess = rememberFolderAccessLauncher(
-        onGranted = vm::onFolderAccessGranted,
+        onGranted = { volumeId, uri -> if (!vm.onFolderAccessGranted(volumeId, uri)) showWrongFolder() },
         onUnavailable = vm::refreshCard,
     )
 
@@ -134,6 +140,7 @@ fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit) {
                 onOpenReview()
             },
             onOpenReview = onOpenReview,
+            onOpenTrash = onOpenTrash,
         ),
     )
 }
@@ -203,6 +210,8 @@ fun ImportContent(
                             moveMode = state.moveMode,
                             wide = wide,
                             onMoveModeChange = actions.onMoveModeChange,
+                            trash = state.trash,
+                            onOpenTrash = actions.onOpenTrash,
                             onOpenStorageSettings = actions.onOpenStorageSettings,
                         )
                     }
@@ -260,7 +269,7 @@ private fun ImportBottomBar(
         }
         is ImportView.Running -> ActionBar(hint = stringResource(R.string.import_cancel_hint), showHintWhenNarrow = true) {
             // 취소는 안전한 동작이라 확인 없이 바로. 주요 버튼처럼 보이지 않게 외곽선 버튼으로 내용과 떨어뜨려 둔다.
-            OutlinedButton(
+            SecondaryButton(
                 onClick = actions.onCancel,
                 enabled = !state.cancelRequested,
                 modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
@@ -282,10 +291,22 @@ private fun ImportBottomBar(
         is ImportView.Failed -> ActionBar(hint = null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 if (view.error is ImportError.InsufficientSpace) {
-                    OutlinedButton(
+                    if (state.trash.count > 0) {
+                        SecondaryButton(
+                            onClick = actions.onOpenTrash,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
+                        ) { Text(stringResource(R.string.import_open_trash, sizeText(state.trash.bytes))) }
+                    }
+                    SecondaryButton(
                         onClick = actions.onOpenStorageSettings,
                         modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
                     ) { Text(stringResource(R.string.import_storage_settings)) }
+                }
+                if (view.error == ImportError.NoPermission) {
+                    SecondaryButton(
+                        onClick = actions.onGrantAllFilesAccess,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
+                    ) { Text(stringResource(R.string.import_permission_settings)) }
                 }
                 PrimaryActionButton(stringResource(R.string.import_check_again), onClick = actions.onRescan)
             }

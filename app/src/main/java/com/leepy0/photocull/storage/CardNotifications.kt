@@ -21,8 +21,12 @@ object CardNotifications {
     private const val REQ_OPEN = 1001
     private const val REQ_IMPORT = 1002
 
-    /** @param counts null이면 시간 안에 세지 못함(라벨만 표시) */
-    fun showCameraCard(context: Context, label: String, counts: CardCounts?) {
+    /**
+     * @param counts null이면 시간 안에 세지 못함(라벨만 표시)
+     * @param showSummaryFirst true면 [가져오기]가 바로 시작하지 않고 요약 화면을 연다
+     *   (한 번도 가져온 적이 없는 사용자는 '옮긴 뒤 카드에서 삭제' 선택을 본 적이 없다)
+     */
+    fun showCameraCard(context: Context, label: String, counts: CardCounts?, showSummaryFirst: Boolean = false) {
         val text = when {
             counts == null -> context.getString(R.string.imp_card_tap_to_check)
             counts.newFiles == 0 -> context.getString(R.string.imp_card_nothing_new)
@@ -34,12 +38,16 @@ object CardNotifications {
         val builder = baseBuilder(context, label).setContentText(text)
         // 새로 가져올 것이 없으면 [가져오기]를 두지 않는다(누르면 아무 일도 없는 버튼이 되므로)
         if (counts == null || counts.newFiles > 0) {
-            val importIntent = PendingIntent.getForegroundService(
-                context,
-                REQ_IMPORT,
-                ImportService.startFromCardIntent(context),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            val importIntent = if (showSummaryFirst) {
+                openImportIntent(context)
+            } else {
+                PendingIntent.getForegroundService(
+                    context,
+                    REQ_IMPORT,
+                    ImportService.startFromCardIntent(context),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
             builder.addAction(0, context.getString(R.string.imp_action_import), importIntent)
         }
         post(context, builder)
@@ -63,14 +71,14 @@ object CardNotifications {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    context,
-                    REQ_OPEN,
-                    AppDestinations.intent(context, AppDestinations.IMPORT),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                ),
-            )
+            .setContentIntent(openImportIntent(context))
+
+    private fun openImportIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        context,
+        REQ_OPEN,
+        AppDestinations.intent(context, AppDestinations.IMPORT),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     @SuppressLint("MissingPermission")
     private fun post(context: Context, builder: NotificationCompat.Builder) {

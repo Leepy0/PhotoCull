@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.onboarding
 
+import com.leepy0.photocull.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -208,7 +208,7 @@ fun OnboardingContent(
                         how = if (state.notificationsBlocked) stringResource(R.string.onboarding_notif_blocked) else null,
                         granted = state.notificationsGranted,
                     ) {
-                        OutlinedButton(
+                        SecondaryButton(
                             onClick = actions.onRequestNotifications,
                             modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
                         ) {

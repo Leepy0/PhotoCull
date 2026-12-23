@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.importer
 
+import com.leepy0.photocull.data.db.TrashSummary
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -59,19 +60,24 @@ class ImportViewModel(
         .onStart { emit(null) }
         .catch { e -> if (e is CancellationException) throw e else emit(null) }
 
+    private val trash: Flow<TrashSummary> = source.trashSummary()
+        .onStart { emit(TrashSummary()) }
+        .catch { e -> if (e is CancellationException) throw e else emit(TrashSummary()) }
+
     val state: StateFlow<ImportUiState> =
         combine(
             combine(source.importState, source.cardState, ::Pair),
             moveMode,
-            counts,
+            combine(counts, trash, ::Pair),
             source.analysis,
             cancelRequested,
-        ) { (import, card), move, c, analysis, cancelling ->
+        ) { (import, card), move, (c, trashed), analysis, cancelling ->
             ImportUiState(
                 import = import,
                 card = card,
                 moveMode = move,
                 counts = c,
+                trash = trashed,
                 analysis = analysis,
                 cancelRequested = cancelling && import is ImportState.Running,
             )
@@ -157,7 +163,7 @@ class ImportViewModel(
 
     fun folderAccessIntent(volumeId: String): Intent? = source.createAccessIntent(volumeId)
 
-    fun onFolderAccessGranted(volumeId: String, treeUri: Uri) = source.onAccessGranted(volumeId, treeUri)
+    fun onFolderAccessGranted(volumeId: String, treeUri: Uri): Boolean = source.onAccessGranted(volumeId, treeUri)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

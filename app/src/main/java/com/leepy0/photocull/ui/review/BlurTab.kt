@@ -1,5 +1,8 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.ui.components.SegmentedChoice
+import com.leepy0.photocull.ui.components.isLargeFont
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,9 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.leepy0.photocull.R
 import com.leepy0.photocull.analysis.BlurThresholds
 import com.leepy0.photocull.data.review.MediaCard
@@ -58,9 +57,13 @@ internal fun BlurTab(
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
     onPreview: (MediaCard) -> Unit = onOpen,
+    /** true: 조절 줄을 고정하지 않고 목록 첫 칸으로 넣어 함께 스크롤(높이가 낮은 화면) */
+    headerInGrid: Boolean = false,
 ) {
+    val headerPadding = if (headerInGrid && state.blur.isNotEmpty()) Spacing.zero else Spacing.m // 목록 안에서는 목록 여백을 쓴다
     val header: @Composable () -> Unit = {
         BlurHeader(
+            modifier = Modifier.padding(start = headerPadding, end = headerPadding, top = Spacing.xs),
             sensitivity = state.sensitivity,
             itemCount = state.blur.size,
             selectedCount = state.blurSelection.size,
@@ -70,7 +73,7 @@ internal fun BlurTab(
     }
     if (!twoPane || state.blur.isEmpty()) {
         Column(modifier.fillMaxSize()) {
-            header()
+            if (!headerInGrid || state.blur.isEmpty()) header()
             if (state.blur.isEmpty()) {
                 empty()
             } else {
@@ -82,6 +85,7 @@ internal fun BlurTab(
                     onToggle = { actions.onToggle(ReviewTab.BLUR, it) },
                     onOpen = onOpen,
                     modifier = Modifier.fillMaxSize(),
+                    header = header.takeIf { headerInGrid },
                 )
             }
         }
@@ -138,6 +142,7 @@ internal fun BlurTab(
     }
 }
 
+/** 민감도 + [모두 선택] 한 줄, 그 아래 무엇을 어떤 순서로 보여주는지 작은 설명. 글자를 크게 쓰면 민감도가 한 줄을 다 쓴다. */
 @Composable
 private fun BlurHeader(
     sensitivity: BlurSensitivity,
@@ -145,27 +150,34 @@ private fun BlurHeader(
     selectedCount: Int,
     onSensitivity: (BlurSensitivity) -> Unit,
     onToggleAll: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = Spacing.m, end = Spacing.m, top = Spacing.s),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text(
-                stringResource(R.string.review_sensitivity_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val options = BlurSensitivity.entries
-            SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                options.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = option == sensitivity,
-                        onClick = { onSensitivity(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                        label = { Text(sensitivityLabel(option), maxLines = 1) },
-                    )
-                }
+    val largeFont = isLargeFont()
+    val choice: @Composable (Modifier) -> Unit = { choiceModifier ->
+        SegmentedChoice(
+            options = BlurSensitivity.entries,
+            selected = sensitivity,
+            label = { sensitivityLabel(it) },
+            onSelect = onSensitivity,
+            modifier = choiceModifier,
+            showCheck = false,
+        )
+    }
+    val toggleAll: @Composable () -> Unit = {
+        if (itemCount > 0) {
+            val allSelected = selectedCount == itemCount
+            TextButton(onClick = onToggleAll) {
+                Text(stringResource(if (allSelected) R.string.review_clear_selection else R.string.review_select_all))
+            }
+        }
+    }
+    Column(modifier.fillMaxWidth().padding(bottom = Spacing.xs)) {
+        if (largeFont) {
+            choice(Modifier.fillMaxWidth())
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                choice(Modifier.weight(1f))
+                toggleAll()
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,16 +192,9 @@ private fun BlurHeader(
                 caption,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (itemCount > 0) {
-                val allSelected = selectedCount == itemCount
-                TextButton(onClick = onToggleAll) {
-                    Text(stringResource(if (allSelected) R.string.review_clear_selection else R.string.review_select_all))
-                }
-            }
+            if (largeFont) toggleAll()
         }
     }
 }
@@ -212,6 +217,7 @@ private fun BlurGrid(
     onToggle: (Long) -> Unit,
     onOpen: (MediaCard) -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(Spacing.gridCellMin),
@@ -221,6 +227,7 @@ private fun BlurGrid(
         verticalArrangement = Arrangement.spacedBy(Spacing.gridGap),
         modifier = modifier,
     ) {
+        if (header != null) item(key = HEADER_KEY, span = { GridItemSpan(maxLineSpan) }) { header() }
         items(items, key = { it.id }) { card ->
             PhotoCell(
                 card = card,
@@ -259,6 +266,8 @@ internal fun PhotoCell(
             onToggle = onToggle,
             onOpen = onOpen,
             contentDescription = stringResource(R.string.review_open_photo, card.fileName),
+            itemName = card.fileName,
+            viewing = previewing,
             isVideo = isVideo,
             label = label,
             badge = if (card.hasRaw) {
@@ -270,5 +279,6 @@ internal fun PhotoCell(
     }
 }
 
+private const val HEADER_KEY = "header"
 private const val GRID_WEIGHT = 0.42f
 private const val PREVIEW_WEIGHT = 0.58f

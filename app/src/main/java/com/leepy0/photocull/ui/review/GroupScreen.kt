@@ -1,7 +1,10 @@
 package com.leepy0.photocull.ui.review
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,7 +34,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -160,8 +161,13 @@ fun GroupContent(
                 },
             )
         },
-        bottomBar = { if (content != null) GroupBottomBar(content, actions) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // 스낵바를 화면 위에 띄우면 베스트 지정·필름스트립을 가린다. 하단 버튼 위에 자리를 내어 내용이 그만큼 줄어들게 한다.
+        bottomBar = {
+            Column {
+                SnackbarHost(snackbarHostState)
+                if (content != null) GroupBottomBar(content, actions) else Spacer(Modifier.navigationBarsPadding())
+            }
+        },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (state) {
@@ -252,22 +258,26 @@ private fun FrameBadges(group: GroupCard, card: MediaCard, marked: Boolean, modi
 }
 
 /** 지금 보는 장: [삭제 대상] 토글 · [베스트로 지정] */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FrameActions(state: GroupUiState.Content, actions: GroupActions, modifier: Modifier = Modifier) {
     val current = state.current
     val marked = current.id in state.selection
     val isBest = current.id == state.group.bestId
-    Row(
+    // 좁은 칸(펼친 화면 오른쪽 칸, 큰 글꼴)에서 글자가 여러 줄로 꺾이지 않게,
+    // 두 버튼이 한 줄에 안 들어가면 버튼을 다음 줄로 내린다.
+    FlowRow(
         modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         // 베스트는 지울 수 없다(지우려면 다른 사진을 먼저 베스트로 지정)
         FilterChip(
             selected = marked,
             onClick = { actions.onSetMarked(current.id, !marked) },
             enabled = !isBest && !state.busy,
-            label = { Text(stringResource(if (isBest) R.string.review_group_best_locked else R.string.review_group_mark_delete)) },
+            label = { Text(stringResource(if (isBest) R.string.review_group_best_locked else R.string.review_group_mark_delete), maxLines = 1, softWrap = false) },
             leadingIcon = when {
                 isBest -> {
                     { Icon(Icons.Outlined.Star, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
@@ -284,15 +294,14 @@ private fun FrameActions(state: GroupUiState.Content, actions: GroupActions, mod
             ),
         )
         Spacer(Modifier.weight(1f))
-        OutlinedButton(
+        // 왼쪽 칩과 같은 모양·글꼴(FilterChip, 선택 안 된 상태)
+        FilterChip(
+            selected = false,
             onClick = { actions.onPinBest(current.id) },
             enabled = !isBest && !state.busy,
-            modifier = Modifier.heightIn(min = Spacing.touchTarget),
-        ) {
-            Icon(Icons.Outlined.Star, contentDescription = null, modifier = Modifier.size(Spacing.iconSmall + Spacing.xxs))
-            Spacer(Modifier.size(Spacing.xs))
-            Text(stringResource(R.string.review_group_set_best))
-        }
+            label = { Text(stringResource(R.string.review_group_set_best), maxLines = 1, softWrap = false) },
+            leadingIcon = { Icon(Icons.Outlined.Star, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+        )
     }
 }
 
@@ -354,6 +363,8 @@ private fun FrameCell(state: GroupUiState.Content, member: MediaCard, actions: G
             onToggle = { actions.onToggle(member.id) },
             onOpen = { actions.onShow(member.id) },
             contentDescription = stringResource(R.string.review_open_photo, member.fileName),
+            itemName = member.fileName,
+            viewing = isCurrent,
             selectable = member.id != state.group.bestId,
             label = member.sharpness?.let { stringResource(R.string.review_sharpness, it.roundToInt()) },
             badge = when {

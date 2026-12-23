@@ -1,5 +1,11 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.ui.components.IosTopBar
+import com.leepy0.photocull.ui.components.isCompactHeight
+import com.leepy0.photocull.ui.components.isLargeFont
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,9 +44,6 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import com.leepy0.photocull.R
-import com.leepy0.photocull.ui.components.IosLargeTopBar
-import com.leepy0.photocull.ui.components.iosScroll
-import com.leepy0.photocull.ui.components.rememberIosScrollBehavior
 import com.leepy0.photocull.data.review.MediaCard
 import com.leepy0.photocull.data.settings.BlurSensitivity
 import com.leepy0.photocull.ui.LocalAppContainer
@@ -69,6 +72,7 @@ data class ReviewActions(
     val onKeepBestAll: () -> Unit = {},
     val onOpenGroup: (Long) -> Unit = {},
     val onOpenHome: () -> Unit = {},
+    val onOpenTrash: () -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -79,7 +83,7 @@ data class ReviewActions(
  * 휴지통 이동은 확인 없이 하고 스낵바 [실행 취소]로 되돌린다(그룹 화면과 같은 결과 통로 [ReviewEvents]).
  */
 @Composable
-fun ReviewScreen(initialTab: ReviewTab, onOpenGroup: (Long) -> Unit, onOpenHome: () -> Unit) {
+fun ReviewScreen(initialTab: ReviewTab, onOpenGroup: (Long) -> Unit, onOpenHome: () -> Unit, onOpenTrash: () -> Unit) {
     val container = LocalAppContainer.current
     val events = rememberReviewEvents()
     val vm: ReviewViewModel = viewModel { ReviewViewModel(container, initialTab, createSavedStateHandle(), events) }
@@ -106,6 +110,7 @@ fun ReviewScreen(initialTab: ReviewTab, onOpenGroup: (Long) -> Unit, onOpenHome:
             onKeepBestAll = vm::keepBestOfAllGroups,
             onOpenGroup = onOpenGroup,
             onOpenHome = onOpenHome,
+            onOpenTrash = onOpenTrash,
             onRetry = vm::retry,
         ),
     )
@@ -130,12 +135,14 @@ fun ReviewContent(
     val videoGrid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
 
-    val scroll = rememberIosScrollBehavior()
+    // 가로로 돌린 접힌 폰: 제목 줄과 고정 조절 줄이 화면을 다 차지하지 않게 줄인다
+    val compactHeight = isCompactHeight()
     Scaffold(
-        modifier = modifier.iosScroll(scroll),
+        modifier = modifier,
         topBar = {
-            Column {
-                IosLargeTopBar(stringResource(R.string.review_title), scroll)
+            Column(if (compactHeight) Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets) else Modifier) {
+                // 사진이 먼저 보이게 큰 제목 대신 낮은 제목 줄
+                if (!compactHeight) IosTopBar(title = { Text(stringResource(R.string.review_title)) }, height = Spacing.touchTarget)
                 ReviewTabs(state, actions.onSelectTab)
                 // 탭이 비어 있으면 빈 화면이 분석 진행을 보여주므로 여기서는 한 번만
                 if (state.phase == LoadPhase.READY && !state.isTabEmpty(state.tab)) AnalysisBanner(state.analysis)
@@ -145,7 +152,8 @@ fun ReviewContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
-            val twoPane = maxWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp
+            // 미리보기를 나란히 두려면 폭뿐 아니라 높이도 있어야 한다
+            val twoPane = maxWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp && maxHeight >= TwoPaneMinHeight
             when (state.phase) {
                 LoadPhase.LOADING -> LoadingState()
                 LoadPhase.ERROR -> ErrorState(
@@ -164,6 +172,7 @@ fun ReviewContent(
                         ReviewTab.BLUR -> BlurTab(
                             state = state,
                             twoPane = twoPane,
+                            headerInGrid = compactHeight,
                             previewId = previewId,
                             gridState = blurGrid,
                             actions = actions,
@@ -201,12 +210,12 @@ fun ReviewContent(
                 if (tab == ReviewTab.BLUR && lastId != null) {
                     previewId = lastId
                     val index = state.blur.indexOfFirst { it.id == lastId }
-                    if (index >= 0 && blurGrid.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                        scope.launch { blurGrid.scrollToItem(index) }
+                    val cell = index + if (compactHeight) 1 else 0 // 조절 줄이 목록 첫 칸일 때
+                    if (index >= 0 && blurGrid.layoutInfo.visibleItemsInfo.none { it.index == cell }) {
+                        scope.launch { blurGrid.scrollToItem(cell) }
                     }
                 }
             },
-            startAtFocus = tab == ReviewTab.BLUR,
             onPageChanged = { viewerId = it.id },
             bottomBar = { card ->
                 val marked = card.id in selection
@@ -228,6 +237,7 @@ fun ReviewContent(
 private fun ReviewTabs(state: ReviewUiState, onSelect: (ReviewTab) -> Unit) {
     // iOS segmented control
     val tabs = ReviewTab.entries
+    val largeFont = isLargeFont()
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs)) {
         tabs.forEachIndexed { index, t ->
             SegmentedButton(
@@ -235,7 +245,11 @@ private fun ReviewTabs(state: ReviewUiState, onSelect: (ReviewTab) -> Unit) {
                 onClick = { onSelect(t) },
                 shape = SegmentedButtonDefaults.itemShape(index, tabs.size),
                 icon = {},
-                label = { Text(tabLabel(t, state.count(t).takeIf { state.phase == LoadPhase.READY }), maxLines = 1) },
+                label = {
+                    val label = tabLabel(t, state.count(t).takeIf { state.phase == LoadPhase.READY })
+                    // 글자를 크게 쓰면 개수가 잘리지 않게 이름 아래 줄로
+                    Text(if (largeFont) label.replace(' ', '\n') else label, textAlign = TextAlign.Center, maxLines = if (largeFont) 2 else 1)
+                },
             )
         }
     }
@@ -318,6 +332,14 @@ private fun TabEmpty(tab: ReviewTab, state: ReviewUiState, actions: ReviewAction
             actionLabel = nextLabel,
             onAction = goNext,
         )
+        // 정리한 사진은 휴지통을 비워야 공간이 생긴다
+        state.allDone && state.trash.count > 0 -> EmptyState(
+            icon = Icons.Outlined.TaskAlt,
+            title = stringResource(R.string.review_all_done_title),
+            body = stringResource(R.string.review_all_done_trash_body, state.trash.count, bytesText(state.trash.bytes)),
+            actionLabel = stringResource(R.string.review_open_trash),
+            onAction = actions.onOpenTrash,
+        )
         state.allDone -> EmptyState(
             icon = Icons.Outlined.TaskAlt,
             title = stringResource(R.string.review_all_done_title),
@@ -357,3 +379,6 @@ private fun goToLabel(tab: ReviewTab, count: Int): String = when (tab) {
     ReviewTab.BURST -> stringResource(R.string.review_go_burst, count)
     ReviewTab.VIDEO -> stringResource(R.string.review_go_video, count)
 }
+
+/** 목록 옆에 미리보기를 둘 수 있는 최소 높이(사진 + 위아래 정보 줄) */
+private val TwoPaneMinHeight = Spacing.gridCellMin * 4

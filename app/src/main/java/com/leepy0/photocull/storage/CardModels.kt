@@ -44,6 +44,6 @@ interface CardMonitor {
     /** [CardState.NeedsAccess]일 때 해당 볼륨 폴더 승인 화면을 여는 인텐트 */
     fun createAccessIntent(volumeId: String): Intent?
 
-    /** 폴더 승인 결과를 저장(영구 권한)하고 상태를 갱신 */
-    fun onAccessGranted(volumeId: String, treeUri: Uri)
+    /** 폴더 승인 결과를 저장(영구 권한)하고 상태를 갱신. 카드 맨 위 폴더나 DCIM이 아니어서 쓸 수 없으면 false */
+    fun onAccessGranted(volumeId: String, treeUri: Uri): Boolean
 }

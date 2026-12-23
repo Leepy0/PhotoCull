@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.update
 
+import com.leepy0.photocull.ui.components.SecondaryButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +30,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -249,7 +249,7 @@ private fun SheetActions(mode: UpdateSheetMode, actions: UpdateSheetActions) {
                     PrimaryActionButton(stringResource(R.string.update_action_download), actions.onDownload)
                     ReleasePageButton(actions)
                 }
-                is UpdateState.Downloading -> OutlinedButton(
+                is UpdateState.Downloading -> SecondaryButton(
                     onClick = actions.onCancelDownload,
                     modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
                 ) { Text(stringResource(R.string.update_action_cancel_download)) }

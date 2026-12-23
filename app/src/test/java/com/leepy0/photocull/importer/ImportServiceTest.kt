@@ -56,7 +56,7 @@ class ImportServiceTest {
         val nm = shadowOf(app.getSystemService(NotificationManager::class.java))
         waitUntil("result notification") { nm.getNotification(NotificationChannels.ID_IMPORT_RESULT) != null }
         val n = nm.getNotification(NotificationChannels.ID_IMPORT_RESULT)
-        assertThat(n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()).isEqualTo("카메라 카드를 찾지 못했습니다")
+        assertThat(n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()).isEqualTo("카메라 카드 없음")
         assertThat(n.channelId).isEqualTo(NotificationChannels.RESULT)
         assertThat(n.contentIntent).isNotNull()
 

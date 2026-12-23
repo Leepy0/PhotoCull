@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.settings
 
+import com.leepy0.photocull.ui.components.SegmentedChoice
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +36,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextOverflow
 import com.leepy0.photocull.R
 import com.leepy0.photocull.ui.components.IosSwitch
 import com.leepy0.photocull.ui.components.StatusKind
@@ -163,16 +160,13 @@ internal fun <T> SettingsChoiceItem(
             supportingContent = { SupportingText(supporting) },
             leadingContent = { Icon(icon, contentDescription = null) },
         )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = SettingsTextStart, end = Spacing.m)) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    label = { Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
-            }
-        }
+        SegmentedChoice(
+            options = options,
+            selected = selected,
+            label = label,
+            onSelect = onSelect,
+            modifier = Modifier.fillMaxWidth().padding(start = SettingsTextStart, end = Spacing.m),
+        )
     }
 }
 

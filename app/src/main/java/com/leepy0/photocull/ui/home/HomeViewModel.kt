@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.home
 
+import com.leepy0.photocull.data.db.TrashSummary
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -73,14 +74,19 @@ class HomeViewModel(private val source: HomeDataSource) : ViewModel() {
         it is UpdateState.Available || it is UpdateState.ReadyToInstall
     }
 
+    private val trash: Flow<TrashSummary> = source.trashSummary()
+        .onStart { emit(TrashSummary()) }
+        .catch { e -> if (e is CancellationException) throw e else emit(TrashSummary()) }
+
     val state: StateFlow<HomeUiState> =
         combine(
             combine(source.cardState, source.importState, ::Pair),
             review,
             source.analysis,
-            lastImport,
+            combine(lastImport, trash, ::Pair),
             updateAvailable,
-        ) { (card, import), r, analysis, (lastLoaded, last), update ->
+        ) { (card, import), r, analysis, (history, trashed), update ->
+            val (lastLoaded, last) = history
             HomeUiState(
                 card = card,
                 import = import,
@@ -89,6 +95,7 @@ class HomeViewModel(private val source: HomeDataSource) : ViewModel() {
                 lastImport = last,
                 lastImportLoaded = lastLoaded,
                 updateAvailable = update,
+                trash = trashed,
             )
         }.stateIn(
             viewModelScope,
@@ -125,7 +132,7 @@ class HomeViewModel(private val source: HomeDataSource) : ViewModel() {
 
     fun folderAccessIntent(volumeId: String): Intent? = source.createAccessIntent(volumeId)
 
-    fun onFolderAccessGranted(volumeId: String, treeUri: Uri) = source.onAccessGranted(volumeId, treeUri)
+    fun onFolderAccessGranted(volumeId: String, treeUri: Uri): Boolean = source.onAccessGranted(volumeId, treeUri)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
