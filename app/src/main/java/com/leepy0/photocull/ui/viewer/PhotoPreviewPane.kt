@@ -26,7 +26,7 @@ fun PhotoPreviewPane(
     position: Int?,
     total: Int?,
     modifier: Modifier = Modifier,
-    startAtFocus: Boolean = true,
+    startAtFocus: Boolean = false,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     bottomBar: @Composable (MediaCard) -> Unit = {},

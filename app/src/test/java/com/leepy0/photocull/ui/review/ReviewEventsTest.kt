@@ -69,18 +69,18 @@ class ReviewEventsTest {
             }
         }
         events.post(trashed)
-        compose.onNodeWithText("3장을 휴지통으로 옮겼습니다").assertExists()
+        compose.onNodeWithText("3장 휴지통으로 이동").assertExists()
 
         // 그룹 화면으로 가도 실행 취소가 사라지지 않는다
         screen.value = "group"
         compose.waitForIdle()
-        compose.onNodeWithText("3장을 휴지통으로 옮겼습니다").assertExists()
+        compose.onNodeWithText("3장 휴지통으로 이동").assertExists()
 
         compose.onNodeWithText("실행 취소").performClick()
         compose.waitForIdle()
         assertThat(undone).containsExactly(trashed)
         assertThat(events.undo.value).isNull()
-        compose.onNodeWithText("3장을 휴지통으로 옮겼습니다").assertDoesNotExist()
+        compose.onNodeWithText("3장 휴지통으로 이동").assertDoesNotExist()
     }
 
     @androidx.compose.runtime.Composable

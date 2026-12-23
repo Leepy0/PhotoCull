@@ -95,7 +95,7 @@ jobs:
         env:
           PHOTOCULL_KEYSTORE: ${{ steps.signing.outputs.keystore }}
           PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease
+        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease -Proborazzi.test.record=true
 
       - name: Upload test reports
         if: failure()
@@ -105,6 +105,15 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/outputs/roborazzi/*.png
           retention-days: 7
           if-no-files-found: ignore
 

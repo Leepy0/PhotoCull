@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 /**
  * 전체 화면 사진/영상 뷰어(검토·그룹·휴지통 화면이 오버레이로 띄운다).
  * - 좌우로 넘기기, 핀치/더블탭 확대(원본 100%의 2배까지), 큰 사진은 영역 단위 고해상도 디코딩
- * - [startAtFocus]면 처음에 가장 선명한 위치(focusX/focusY)를 100%로 확대해 연다
+ * - 기본은 전체 보기로 연다. [startAtFocus]면 처음에 가장 선명한 위치(focusX/focusY)를 100%로 확대해 연다
  * - 영상은 앱 안에서 재생하고 [다른 앱으로 열기]를 둔다
  * - [items]가 바뀌어도(삭제·복원) 보고 있던 항목을 유지한다. 지금 항목이 사라지면 같은 자리의 다음 항목을 보여준다
  * - 하단에 [‹ 이전] [다음 ›] 버튼(48dp): 100%로 확대된 사진은 좌우로 밀면 사진 안에서 움직이므로 버튼으로 넘긴다
@@ -63,7 +63,7 @@ fun PhotoViewer(
     initialIndex: Int,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    startAtFocus: Boolean = true,
+    startAtFocus: Boolean = false,
     onPageChanged: (MediaCard) -> Unit = {},
     overlay: @Composable BoxScope.(MediaCard) -> Unit = {},
     bottomBar: @Composable (MediaCard) -> Unit = {},
@@ -147,7 +147,7 @@ internal fun PhotoViewerContent(
     initialIndex: Int,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    startAtFocus: Boolean = true,
+    startAtFocus: Boolean = false,
     onPageChanged: (MediaCard) -> Unit = {},
     overlay: @Composable BoxScope.(MediaCard) -> Unit = {},
     bottomBar: @Composable (MediaCard) -> Unit = {},

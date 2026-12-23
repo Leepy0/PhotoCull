@@ -29,23 +29,23 @@ class InstallAndCrashTest {
 
     @Test fun signatureMismatchIsExplained() {
         val (msg, fix) = text(PackageInstaller.STATUS_FAILURE_CONFLICT, "INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package signatures do not match")
-        assertThat(msg).isEqualTo("서명이 달라 업데이트할 수 없습니다")
-        assertThat(fix).startsWith("기존 앱을 삭제하고 새 버전을 설치하세요")
+        assertThat(msg).isEqualTo("서명 불일치 · 업데이트 불가")
+        assertThat(fix).startsWith("기존 앱 삭제 후 새 버전 설치")
         assertThat(text(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, "INSTALL_FAILED_INCONSISTENT_CERTIFICATES").first)
-            .isEqualTo("서명이 달라 업데이트할 수 없습니다")
+            .isEqualTo("서명 불일치 · 업데이트 불가")
     }
 
     @Test fun otherStatusesHaveSpecificMessages() {
-        assertThat(text(PackageInstaller.STATUS_FAILURE_STORAGE).first).contains("공간이 부족")
-        assertThat(text(PackageInstaller.STATUS_FAILURE_ABORTED).first).isEqualTo("설치를 취소했습니다")
+        assertThat(text(PackageInstaller.STATUS_FAILURE_STORAGE).first).contains("공간 부족")
+        assertThat(text(PackageInstaller.STATUS_FAILURE_ABORTED).first).isEqualTo("설치 취소됨")
         assertThat(text(PackageInstaller.STATUS_FAILURE_CONFLICT, "other").first).contains("충돌")
         assertThat(text(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, "INSTALL_FAILED_VERSION_DOWNGRADE").first).contains("낮은 버전")
         assertThat(text(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, null).first).contains("호환되지 않는")
-        assertThat(text(PackageInstaller.STATUS_FAILURE_INVALID).first).contains("올바르지 않습니다")
-        assertThat(text(PackageInstaller.STATUS_FAILURE_BLOCKED).first).contains("막았습니다")
-        assertThat(text(8).first).contains("시간이 초과")
+        assertThat(text(PackageInstaller.STATUS_FAILURE_INVALID).first).contains("파일 오류")
+        assertThat(text(PackageInstaller.STATUS_FAILURE_BLOCKED).first).contains("차단")
+        assertThat(text(8).first).contains("시간 초과")
         val (generic, fix) = text(PackageInstaller.STATUS_FAILURE, "weird internal text")
-        assertThat(generic).isEqualTo("업데이트를 설치하지 못했습니다")
+        assertThat(generic).isEqualTo("업데이트 설치 실패")
         assertThat(fix).contains("릴리스 페이지")
         assertThat(generic + fix).doesNotContain("weird")
     }

@@ -230,6 +230,6 @@ class ImportServiceLifecycleTest {
         )
         ImportNotifications(app).postResult(result, ReviewCounts(blur = 2, groups = 1))
         val n = nm.getNotification(NotificationChannels.ID_IMPORT_RESULT)
-        assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).isEqualTo("검토할 사진: 흐림 2장 · 연사 1그룹")
+        assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).isEqualTo("검토 대상: 흐림 2장 · 연사 1그룹")
     }
 }

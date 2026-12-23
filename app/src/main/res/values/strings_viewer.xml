@@ -7,9 +7,9 @@
     <string name="viewer_zoom_original" formatted="false">100%</string>
     <string name="viewer_zoom_fit_desc">사진 전체를 화면에 맞춰 보기</string>
     <string name="viewer_zoom_original_desc" formatted="false">원본 크기(100%)로 확대해 보기</string>
-    <string name="viewer_image_error_title">사진을 열 수 없습니다</string>
-    <string name="viewer_image_error_body">파일이 옮겨졌거나 삭제되었습니다</string>
-    <string name="viewer_image_corrupt_body">파일이 손상되었거나 열 수 없는 형식입니다</string>
+    <string name="viewer_image_error_title">사진 열기 실패</string>
+    <string name="viewer_image_error_body">파일이 옮겨졌거나 삭제됨</string>
+    <string name="viewer_image_corrupt_body">파일 손상 또는 지원하지 않는 형식</string>
     <string name="viewer_previous">이전</string>
     <string name="viewer_next">다음</string>
 
@@ -19,7 +19,7 @@
     <string name="viewer_video_time">%1$s / %2$s</string>
     <string name="viewer_video_seek">재생 위치</string>
     <string name="viewer_open_external">다른 앱으로 열기</string>
-    <string name="viewer_open_external_failed">이 파일을 열 수 있는 앱이 없습니다</string>
-    <string name="viewer_video_error_title">영상을 재생할 수 없습니다</string>
-    <string name="viewer_video_error_body">다른 앱으로 열어 보세요</string>
+    <string name="viewer_open_external_failed">이 파일을 열 앱 없음</string>
+    <string name="viewer_video_error_title">영상 재생 실패</string>
+    <string name="viewer_video_error_body">다른 앱으로 열기 시도</string>
 </resources>
