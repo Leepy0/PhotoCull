@@ -83,7 +83,24 @@ class ImportControllerImpl(
 
     init {
         scope.launch {
+            var lastVolumeId: String? = null
+            var detached = true
             cardMonitor.state.collect { card ->
+                val volumeId = when (card) {
+                    is CardState.Ready -> card.volume.id
+                    is CardState.NeedsAccess -> card.volumeId
+                    else -> null
+                }
+                // 카드가 새로 연결되면(뺐다 다시 꽂은 경우 포함) 지난 결과를 닫는다. 그래야 새 카드의 [가져오기]가 나온다.
+                val connected = volumeId != null && (detached || volumeId != lastVolumeId)
+                if (volumeId != null) {
+                    lastVolumeId = volumeId
+                    detached = false
+                } else if (card !is CardState.NoPermission) {
+                    detached = true
+                }
+                val result = _state.value
+                if (connected && result is ImportState.Finished) _state.compareAndSet(result, ImportState.Idle)
                 // 요약을 보여주는 중에 카드가 빠지거나 다른 카드로 바뀌면 처음으로
                 val s = _state.value
                 if (s is ImportState.Ready && !(card is CardState.Ready && card.volume.id == s.summary.volume.id)) {

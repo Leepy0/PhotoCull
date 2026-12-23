@@ -1,5 +1,6 @@
 package com.leepy0.photocull.storage
 
+import kotlinx.coroutines.flow.first
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -68,7 +69,9 @@ class MediaMountedReceiver : BroadcastReceiver() {
                 val counting = scope.async { countNewFiles(app, container, card.volume) }
                 val counts = withTimeoutOrNull(COUNT_TIMEOUT_MS) { counting.await() }
                 if (counts == null) counting.cancel()
-                CardNotifications.showCameraCard(app, card.volume.label, counts)
+                // 기록을 읽지 못하면 안전한 쪽(요약 화면)으로
+                val firstImport = runCatching { container.db.sessionDao().observeLatestFinished().first() == null }.getOrDefault(true)
+                CardNotifications.showCameraCard(app, card.volume.label, counts, showSummaryFirst = firstImport)
             }
             else -> Unit // 카메라 카드가 아님
         }

@@ -33,6 +33,8 @@ import com.leepy0.photocull.ui.theme.PhotoCullTheme
  * Coil 이미지(MediaThumbnail 등)는 실제 파일 대신 경로별로 다른 가짜 사진으로 그려진다.
  */
 const val PHONE = "w392dp-h860dp-xxhdpi"
+/** 접힌 폴드를 가로로 돌린 화면 근사 */
+const val PHONE_LAND = "w860dp-h392dp-land-xxhdpi"
 const val UNFOLDED = "w840dp-h900dp-land-xxhdpi"
 
 fun ComposeContentTestRule.capture(

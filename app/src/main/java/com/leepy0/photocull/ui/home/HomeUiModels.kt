@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.home
 
+import com.leepy0.photocull.data.db.TrashSummary
 import androidx.compose.runtime.Immutable
 import com.leepy0.photocull.analysis.AnalysisStatus
 import com.leepy0.photocull.data.db.ImportSessionEntity
@@ -26,6 +27,7 @@ data class HomeUiState(
     /** 마지막 가져오기 기록을 불러왔는지(불러오기 전에는 '처음 사용' 안내를 띄우지 않는다) */
     val lastImportLoaded: Boolean = false,
     val updateAvailable: Boolean = false,
+    val trash: TrashSummary = TrashSummary(),
 ) {
     val status: HomeCardStatus get() = HomeCardStatus.of(card, import)
     val counts: ReviewCounts? get() = (review as? UiState.Content)?.data

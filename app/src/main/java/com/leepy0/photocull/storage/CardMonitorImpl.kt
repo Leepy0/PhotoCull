@@ -87,24 +87,25 @@ class CardMonitorImpl(
     override fun createAccessIntent(volumeId: String): Intent? =
         CardInspector.findVolume(app, volumeId)?.createOpenDocumentTreeIntent()
 
-    override fun onAccessGranted(volumeId: String, treeUri: Uri) {
-        // 하위 폴더(예: DCIM/100CANON)를 고르면 상대 경로가 맞지 않아 쓰지 않는다 → 승인 필요 상태 유지
-        if (!SafCardSource.isUsableTree(treeUri)) {
+    override fun onAccessGranted(volumeId: String, treeUri: Uri): Boolean {
+        // 하위 폴더(예: DCIM/100CANON)를 고르면 상대 경로가 맞지 않고, 다른 저장소를 고르면 카드를 읽을 수 없다 → 승인 필요 상태 유지
+        val id = SafCardSource.volumeIdOf(treeUri) ?: volumeId
+        if (!SafCardSource.isUsableTree(treeUri) || !id.equals(volumeId, ignoreCase = true)) {
             refresh()
-            return
+            return false
         }
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         val taken = runCatching { app.contentResolver.takePersistableUriPermission(treeUri, flags) }.isSuccess ||
             runCatching { app.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
         if (!taken) {
             refresh()
-            return
+            return true
         }
-        val id = SafCardSource.volumeIdOf(treeUri) ?: volumeId
         scope.launch {
-            accessStore.save(id, treeUri)
+            accessStore.save(volumeId, treeUri)
             runCatching { evaluateNow() }
         }
+        return true
     }
 
     private companion object {

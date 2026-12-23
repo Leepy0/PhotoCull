@@ -100,11 +100,11 @@ internal fun TrashCell(
         if (daysLeft != null && daysText != null) {
             DaysLeftLabel(daysLeft, daysText, Modifier.align(Alignment.BottomStart).padding(Spacing.xxs))
         }
-        SelectionCheck(selected = selected, onToggle = onToggle, modifier = Modifier.align(Alignment.TopEnd))
+        SelectionCheck(name = card.fileName, selected = selected, onToggle = onToggle, modifier = Modifier.align(Alignment.TopEnd))
     }
 }
 
-/** "28일 남음", 24시간이 안 남았으면 "곧 영구 삭제" */
+/** "28일 남음", 24시간이 안 남았으면 "곧 삭제" */
 @Composable
 internal fun daysLeftText(days: Int): String =
     if (days <= 0) stringResource(R.string.trash_days_left_soon) else stringResource(R.string.trash_days_left, days)
@@ -126,15 +126,15 @@ private fun DaysLeftLabel(days: Int, text: String, modifier: Modifier = Modifier
             horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
             if (soon) Icon(Icons.Outlined.HourglassBottom, contentDescription = null, modifier = Modifier.size(Spacing.iconSmall))
-            Text(text, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            Text(text, style = MaterialTheme.typography.labelSmall, maxLines = 2)
         }
     }
 }
 
 /** 오른쪽 위 선택 체크(48dp 터치 영역) */
 @Composable
-private fun SelectionCheck(selected: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.trash_select_item)
+private fun SelectionCheck(name: String, selected: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.trash_select_item, name)
     Box(
         modifier = modifier
             .size(Spacing.touchTarget)

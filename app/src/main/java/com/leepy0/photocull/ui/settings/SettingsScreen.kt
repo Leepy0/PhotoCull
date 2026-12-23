@@ -1,5 +1,8 @@
 package com.leepy0.photocull.ui.settings
 
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -85,6 +88,7 @@ data class SettingsActions(
     val onBlurSensitivity: (BlurSensitivity) -> Unit = {},
     val onBurstGap: (Long) -> Unit = {},
     val onShortVideo: (Long) -> Unit = {},
+    val onReviewKeptAgain: () -> Unit = {},
     val onRetention: (Int) -> Unit = {},
     val onConfirmRetention: () -> Unit = {},
     val onDismissRetention: () -> Unit = {},
@@ -122,6 +126,16 @@ fun SettingsScreen(onOpenOnboarding: () -> Unit, onOpenUpdate: () -> Unit) {
         vm.messages.collect { message ->
             when (message) {
                 SettingsMessage.SaveFailed -> snackbar.showSnackbar(context.getString(R.string.settings_save_failed))
+                SettingsMessage.ReviewAgainFailed -> snackbar.showSnackbar(context.getString(R.string.settings_review_again_failed))
+                is SettingsMessage.ReviewAgain -> {
+                    val result = snackbar.showSnackbar(
+                        message = context.getString(R.string.settings_review_again_done, message.ids.size),
+                        actionLabel = context.getString(R.string.action_undo),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) vm.undoReviewKeptAgain(message.ids)
+                }
             }
         }
     }
@@ -145,6 +159,7 @@ fun SettingsScreen(onOpenOnboarding: () -> Unit, onOpenUpdate: () -> Unit) {
             onBlurSensitivity = vm::setBlurSensitivity,
             onBurstGap = vm::setBurstGap,
             onShortVideo = vm::setShortVideo,
+            onReviewKeptAgain = vm::reviewKeptAgain,
             onRetention = vm::requestRetention,
             onConfirmRetention = vm::confirmRetention,
             onDismissRetention = vm::dismissRetention,
@@ -332,6 +347,16 @@ private fun SettingsList(
                 selected = s.shortVideoMs,
                 label = { secondsLabel(it) },
                 onSelect = actions.onShortVideo,
+            )
+            SettingsClickItem(
+                icon = Icons.Outlined.Replay,
+                title = stringResource(R.string.settings_review_again),
+                supporting = if (state.keptCount > 0) {
+                    stringResource(R.string.settings_review_again_desc, state.keptCount)
+                } else {
+                    stringResource(R.string.settings_review_again_none)
+                },
+                onClick = actions.onReviewKeptAgain.takeIf { state.keptCount > 0 },
             )
 
         } }

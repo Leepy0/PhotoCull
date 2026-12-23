@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.data.db.TrashSummary
+import com.leepy0.photocull.ui.PHONE_LAND
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.leepy0.photocull.analysis.AnalysisStatus
@@ -105,5 +107,33 @@ class ReviewScreenshotTest {
 
     @Test fun allDone() = compose.capture("review_all_done_phone") {
         ReviewContent(ReviewUiState(phase = LoadPhase.READY, tab = ReviewTab.VIDEO), ReviewActions())
+    }
+
+    @Test fun allDoneWithTrash() = compose.capture("review_all_done_trash_phone") {
+        ReviewContent(
+            ReviewUiState(phase = LoadPhase.READY, tab = ReviewTab.VIDEO, trash = TrashSummary(128, 3_400_000_000)),
+            ReviewActions(),
+        )
+    }
+
+    /** 가로로 돌린 접힌 폰: 사진이 보여야 한다 */
+    @Config(qualifiers = PHONE_LAND)
+    @Test fun blurLandscape() = compose.capture("review_blur_land") {
+        ReviewContent(readyState(ReviewTab.BLUR, blurSelection = setOf(1, 3)), ReviewActions())
+    }
+
+    @Config(qualifiers = PHONE_LAND)
+    @Test fun blurEmptyLandscape() = compose.capture("review_blur_empty_land") {
+        ReviewContent(readyState(ReviewTab.BLUR).copy(blur = emptyList()), ReviewActions())
+    }
+
+    @Config(fontScale = 1.5f)
+    @Test fun blurLargeFont() = compose.capture("review_blur_phone_large_font") {
+        ReviewContent(readyState(ReviewTab.BLUR, blurSelection = setOf(1, 3)), ReviewActions())
+    }
+
+    @Config(fontScale = 2f)
+    @Test fun blurLargestFont() = compose.capture("review_blur_phone_largest_font") {
+        ReviewContent(readyState(ReviewTab.BLUR, blurSelection = setOf(1, 3)), ReviewActions())
     }
 }

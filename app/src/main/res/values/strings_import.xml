@@ -32,7 +32,7 @@
     <string name="import_ready_storage_text">필요 %1$s · 여유 %2$s</string>
     <string name="import_ready_storage_short">%1$s 부족 · 가져온 뒤에도 %2$s 남겨 둠</string>
     <string name="import_ready_storage_fix">사진·영상·앱 정리 후 돌아오면 다시 계산</string>
-    <string name="import_storage_settings">저장공간 설정</string>
+    <string name="import_storage_settings">저장 공간 설정</string>
     <string name="import_mode_label">카드 원본</string>
     <string name="import_mode_move">옮긴 뒤 삭제</string>
     <string name="import_mode_copy">카드에 남기기</string>
@@ -113,11 +113,14 @@
     <string name="import_error_no_card_fix">카드 리더 다시 연결 후 다시 확인</string>
     <string name="import_error_permission_title">카드 읽기 실패</string>
     <string name="import_error_permission_cause">카드 접근 승인 해제 또는 권한 없음</string>
-    <string name="import_error_permission_fix">카드 리더 다시 연결 후 다시 확인</string>
+    <string name="import_error_permission_fix">[권한 설정]에서 모든 파일 접근 확인 · 카드 리더 다시 연결 후 다시 확인</string>
     <string name="import_error_space_title">저장 공간 부족</string>
     <string name="import_error_space_cause">%1$s 더 필요 (필요 %2$s · 여유 %3$s)</string>
     <string name="import_error_space_fix">사진·영상·앱 정리 후 다시 확인 · 옮기지 못한 파일은 카드에 그대로</string>
     <string name="import_error_unexpected_title">가져오기 중단됨</string>
     <string name="import_error_unexpected_cause">예상치 못한 문제 발생</string>
     <string name="import_error_unexpected_fix">옮기지 못한 파일은 카드에 그대로 · 다시 확인 후 이어서 가져오기</string>
+    <string name="import_folder_wrong">다른 폴더 선택됨 · 카드 맨 위 폴더에서 [이 폴더 사용] 선택</string>
+    <string name="import_open_trash">앱 휴지통 열기 · %1$s</string>
+    <string name="import_permission_settings">권한 설정</string>
 </resources>

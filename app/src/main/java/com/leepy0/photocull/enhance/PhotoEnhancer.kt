@@ -27,6 +27,9 @@ enum class EnhanceFailure {
 
 class EnhanceException(val failure: EnhanceFailure, cause: Throwable? = null) : Exception(failure.name, cause)
 
+/** 저장한 보정본. [uri]로 갤러리에서 연다 */
+data class SavedPhoto(val fileName: String, val uri: Uri)
+
 /** 사진 보정(DESIGN.md §4.6). 실패는 [EnhanceException]으로 알린다. 원본 파일은 읽기만 한다. */
 interface PhotoEnhancer {
     suspend fun open(uri: Uri): EnhancePhoto
@@ -34,6 +37,6 @@ interface PhotoEnhancer {
     /** 프리셋을 100%로 입힌 미리보기. 강도는 화면에서 원본과 겹쳐 보여준다. */
     suspend fun preview(photo: EnhancePhoto, preset: PhotoPreset): Bitmap
 
-    /** 원본 크기로 보정해 새 JPG로 저장하고 파일 이름을 돌려준다 */
-    suspend fun save(photo: EnhancePhoto, preset: PhotoPreset, strength: Float): String
+    /** 원본 크기로 보정해 새 JPG로 저장한다 */
+    suspend fun save(photo: EnhancePhoto, preset: PhotoPreset, strength: Float): SavedPhoto
 }

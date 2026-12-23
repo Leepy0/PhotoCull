@@ -32,7 +32,7 @@
     <string name="imp_result_review_clean">검토할 흐린 사진·연사 없음</string>
     <string name="imp_result_skipped">이미 가져온 %1$s개 건너뜀</string>
     <string name="imp_result_failed">실패 %1$s개 · 눌러서 확인</string>
-    <string name="imp_result_delete_failed">카드에서 못 지움 %1$s개 · 쓰기 금지 스위치 확인</string>
+    <string name="imp_result_delete_failed">카드에서 못 지움 %1$s개 · 쓰기 방지 스위치 확인</string>
     <string name="imp_result_eject_hint">카드 뽑기 전 알림창에서 USB 저장소 꺼내기</string>
 
     <!-- 오류 알림 -->

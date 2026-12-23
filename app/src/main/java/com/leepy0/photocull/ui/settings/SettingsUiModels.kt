@@ -32,6 +32,8 @@ data class SettingsUiState(
     /** 월별 하위 폴더 예시에 쓰는 이번 달 "2026-10" */
     val exampleMonth: String = "",
     val retentionConfirm: RetentionConfirm? = null,
+    /** '유지'로 정리한 사진·영상 수 */
+    val keptCount: Int = 0,
 )
 
 /** 설정 화면의 선택지 */
@@ -99,4 +101,8 @@ object RetentionRules {
 
 sealed interface SettingsMessage {
     data object SaveFailed : SettingsMessage
+
+    /** 유지한 것을 다시 검토 대기로 되돌림. [ids]로 실행 취소한다 */
+    data class ReviewAgain(val ids: List<Long>) : SettingsMessage
+    data object ReviewAgainFailed : SettingsMessage
 }

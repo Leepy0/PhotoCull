@@ -37,11 +37,10 @@
     <string name="review_snack_undo_failed">되돌리기 실패 · 휴지통 화면에서 복원</string>
 
     <!-- 흐림 탭 -->
-    <string name="review_sensitivity_label">흐림 민감도</string>
     <string name="review_sensitivity_low">낮음</string>
     <string name="review_sensitivity_normal">보통</string>
     <string name="review_sensitivity_high">높음</string>
-    <string name="review_blur_caption">선명도 %1$d 미만 · 흐린 순</string>
+    <string name="review_blur_caption">흐림 민감도 · 선명도 %1$d 미만 · 흐린 순</string>
     <string name="review_select_all">모두 선택</string>
     <string name="review_clear_selection">선택 해제</string>
     <string name="review_selected_count">%1$d장 선택</string>
@@ -111,4 +110,6 @@
     <string name="review_group_missing_title">이미 정리된 그룹</string>
     <string name="review_group_missing_body">다른 화면에서 정리됨 또는 분석으로 그룹 재구성됨</string>
     <string name="review_group_back">검토로 돌아가기</string>
+    <string name="review_all_done_trash_body">휴지통에 %1$d개 · %2$s · 비우면 폰 공간 확보</string>
+    <string name="review_open_trash">휴지통 열기</string>
 </resources>

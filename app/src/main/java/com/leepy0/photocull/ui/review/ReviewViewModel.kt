@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.data.db.TrashSummary
+import kotlinx.coroutines.flow.onStart
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -84,8 +86,12 @@ class ReviewViewModel(
     private val controls: Flow<Controls> =
         combine(tab, blurSelection, videoSelection, busy, processed) { t, b, v, working, done -> Controls(t, b, v, working, done) }
 
+    private val trash: Flow<TrashSummary> = source.trashSummary()
+        .onStart { emit(TrashSummary()) }
+        .catch { e -> if (e is CancellationException) throw e else emit(TrashSummary()) }
+
     val state: StateFlow<ReviewUiState> =
-        combine(lists, controls, source.analysis) { result, c, analysis ->
+        combine(lists, controls, source.analysis, trash) { result, c, analysis, trashed ->
             val data = result.getOrNull()
             if (data == null) {
                 ReviewUiState(phase = LoadPhase.ERROR, tab = c.tab, analysis = analysis)
@@ -105,6 +111,7 @@ class ReviewViewModel(
                     analysis = analysis,
                     busy = c.busy,
                     processedTabs = c.processed,
+                    trash = trashed,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ReviewUiState(tab = tab.value))

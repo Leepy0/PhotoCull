@@ -64,4 +64,13 @@ class EnhanceScreenshotTest {
     @Test fun editingUnfolded() = compose.capture("enhance_editing_unfolded") {
         EnhanceContent(ready(PhotoPreset.CLEAR_FILM, strength = 70), EnhanceActions())
     }
+
+    @Test fun previewFailed() = compose.capture("enhance_preview_failed_phone") {
+        EnhanceContent(ready(PhotoPreset.PRO).copy(edited = null, previewFailed = true), EnhanceActions())
+    }
+
+    @Config(fontScale = 1.5f)
+    @Test fun editingLargeFont() = compose.capture("enhance_editing_phone_large_font") {
+        EnhanceContent(ready(PhotoPreset.VINTAGE_FILM, strength = 80), EnhanceActions())
+    }
 }

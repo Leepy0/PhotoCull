@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.home
 
+import com.leepy0.photocull.data.db.TrashSummary
+import com.leepy0.photocull.ui.PHONE_LAND
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.leepy0.photocull.analysis.AnalysisStatus
@@ -146,5 +148,14 @@ class HomeScreenshotTest {
 
     @Test fun reviewError() = compose.capture("home_review_error_phone") {
         HomeContent(HomeFakes.backlog.copy(review = UiState.Error(title = "")), HomeActions())
+    }
+
+    @Test fun withTrash() = compose.capture("home_trash_phone") {
+        HomeContent(HomeFakes.backlog.copy(trash = TrashSummary(128, 3_400_000_000)), HomeActions())
+    }
+
+    @Config(qualifiers = "ko-rKR-$PHONE_LAND")
+    @Test fun landscape() = compose.capture("home_land") {
+        HomeContent(HomeFakes.cardReady, HomeActions())
     }
 }

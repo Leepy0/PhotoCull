@@ -1,5 +1,6 @@
 package com.leepy0.photocull.data.review
 
+import com.leepy0.photocull.data.db.TrashSummary
 import com.leepy0.photocull.analysis.BlurThresholds
 import com.leepy0.photocull.data.db.AppDatabase
 import com.leepy0.photocull.data.db.MediaGroupEntity
@@ -94,6 +95,14 @@ class ReviewRepository(
         if (ids.isEmpty()) return
         ids.toList().chunked(500).forEach { mediaDao.setUnitReviewState(it, ReviewState.KEPT) }
     }
+
+    /** 휴지통에 있는 수와 용량(비우면 생기는 공간 안내) */
+    fun trashSummary(): Flow<TrashSummary> = mediaDao.observeTrashSummary().distinctUntilChanged()
+
+    fun keptCount(): Flow<Int> = mediaDao.observeKeptCount().distinctUntilChanged()
+
+    /** 유지한 사진·영상을 모두 다시 검토 대기로. 되돌릴 수 있게 바꾼 id를 돌려준다([keep]으로 되돌린다). */
+    suspend fun reviewKeptAgain(): List<Long> = mediaDao.keptIds().also { unkeep(it) }
 
     /** '남기기'를 되돌려 다시 검토 대기로 */
     suspend fun unkeep(ids: Collection<Long>) {

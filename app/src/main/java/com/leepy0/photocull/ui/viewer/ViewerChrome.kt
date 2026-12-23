@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.viewer
 
+import com.leepy0.photocull.ui.components.isLargeFont
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -105,6 +106,8 @@ internal fun ViewerTopBar(
     badges: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    // 글자를 크게 쓰면 순서·선명도가 잘리지 않게 두 줄까지
+    val infoLines = if (isLargeFont()) 2 else 1
     Surface(color = ViewerColors.scrim, contentColor = ViewerColors.onScrim, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -143,7 +146,7 @@ internal fun ViewerTopBar(
                         meta,
                         style = MaterialTheme.typography.bodyMedium,
                         color = ViewerColors.onScrim,
-                        maxLines = 1,
+                        maxLines = infoLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -152,7 +155,7 @@ internal fun ViewerTopBar(
                         detail,
                         style = MaterialTheme.typography.bodySmall,
                         color = ViewerColors.onScrimMuted,
-                        maxLines = 1,
+                        maxLines = infoLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

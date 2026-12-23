@@ -40,7 +40,7 @@ class PhotoEnhancerImpl(context: Context) : PhotoEnhancer {
     override suspend fun preview(photo: EnhancePhoto, preset: PhotoPreset): Bitmap =
         guarded(EnhanceFailure.UNREADABLE, Dispatchers.Default) { checkActive -> photo.preview.withPreset(preset, checkActive = checkActive) }
 
-    override suspend fun save(photo: EnhancePhoto, preset: PhotoPreset, strength: Float): String =
+    override suspend fun save(photo: EnhancePhoto, preset: PhotoPreset, strength: Float): SavedPhoto =
         guarded(EnhanceFailure.NOT_SAVED, Dispatchers.IO) { checkActive ->
             val temp = File.createTempFile("enhance", ".jpg", app.cacheDir)
             try {
@@ -53,7 +53,7 @@ class PhotoEnhancerImpl(context: Context) : PhotoEnhancer {
 
     private fun renderer(uri: Uri) = JpegRenderer { resolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString()) }
 
-    private fun publish(file: File, name: String): String {
+    private fun publish(file: File, name: String): SavedPhoto {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -70,7 +70,7 @@ class PhotoEnhancerImpl(context: Context) : PhotoEnhancer {
             runCatching { resolver.delete(item, null, null) }
             throw e
         }
-        return displayName(item) ?: name
+        return SavedPhoto(displayName(item) ?: name, item)
     }
 
     /** 사진 선택기는 이름 대신 번호를 주므로, 권한이 있으면 갤러리에서 진짜 이름을 찾는다 */

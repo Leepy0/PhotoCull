@@ -14,12 +14,12 @@
 
     <!-- 칸 -->
     <string name="trash_days_left">%1$d일 남음</string>
-    <string name="trash_days_left_soon">곧 영구 삭제</string>
+    <string name="trash_days_left_soon">곧 삭제</string>
     <string name="trash_raw_badge">RAW</string>
     <string name="trash_open_item">%1$s 크게 보기</string>
     <string name="trash_open_item_days">%1$s, %2$s</string>
     <string name="trash_open_label">크게 보기</string>
-    <string name="trash_select_item">선택</string>
+    <string name="trash_select_item">%1$s 선택</string>
     <string name="trash_unselect_item">선택 해제</string>
     <string name="trash_selected_state">선택됨</string>
 
@@ -45,7 +45,7 @@
     <!-- 스낵바 -->
     <string name="trash_snack_restored">%1$d개 복원</string>
     <string name="trash_snack_restored_partial">%1$d개 복원 · %2$d개 실패</string>
-    <string name="trash_snack_restore_failed">복원 실패 · 파일 접근 권한·저장공간 확인 후 재시도</string>
+    <string name="trash_snack_restore_failed">복원 실패 · 파일 접근 권한·저장 공간 확인 후 재시도</string>
     <string name="trash_snack_restore_failed_count">%1$d개 복원 실패</string>
     <string name="trash_snack_restore_gone">이미 지워진 %1$d개 목록에서 제외</string>
     <string name="trash_snack_deleted">%1$d개 영구 삭제 · %2$s 확보</string>

@@ -13,7 +13,7 @@
 
     <!-- 선택 가능한 썸네일 -->
     <string name="thumb_open">크게 보기</string>
-    <string name="thumb_mark">삭제 대상</string>
+    <string name="thumb_mark">%1$s 삭제 대상</string>
 
     <!-- 하단 탭 -->
     <string name="nav_home">홈</string>
@@ -30,4 +30,5 @@
     <string name="channel_result_desc">가져오기·분석 완료 결과</string>
     <string name="channel_update">앱 업데이트</string>
     <string name="channel_update_desc">새 버전 알림</string>
+    <string name="thumb_viewing">보는 중</string>
 </resources>

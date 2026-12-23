@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.data.db.TrashSummary
 import com.leepy0.photocull.analysis.AnalysisStatus
 import com.leepy0.photocull.data.db.ReviewState
 import com.leepy0.photocull.data.review.GroupCard
@@ -139,6 +140,7 @@ data class ReviewUiState(
     val busy: Boolean = false,
     /** 이번에 이미 삭제·유지를 한 탭("남은 n장"이라고 부를 수 있는 탭) */
     val processedTabs: Set<ReviewTab> = emptySet(),
+    val trash: TrashSummary = TrashSummary(),
 ) {
     val shortVideos: List<MediaCard> get() = videos.filter { ReviewRepository.isShortVideo(it, shortVideoMs) }
     val otherVideos: List<MediaCard> get() = videos.filterNot { ReviewRepository.isShortVideo(it, shortVideoMs) }

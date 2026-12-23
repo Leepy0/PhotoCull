@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.components
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +29,8 @@ import com.leepy0.photocull.ui.theme.Spacing
 @Composable
 fun LoadingState(message: String? = null, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxSize().padding(Spacing.m),
+        // 낮은 화면·큰 글자에서도 버튼까지 닿게 스크롤된다(자리가 남으면 가운데)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.m),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -52,7 +55,8 @@ fun EmptyState(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(Spacing.l),
+        // 낮은 화면·큰 글자에서도 버튼까지 닿게 스크롤된다(자리가 남으면 가운데)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -86,7 +90,8 @@ fun ErrorState(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(Spacing.l),
+        // 낮은 화면·큰 글자에서도 버튼까지 닿게 스크롤된다(자리가 남으면 가운데)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

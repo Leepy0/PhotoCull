@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.ui.components.SecondaryButton
+import androidx.compose.ui.text.style.TextAlign
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -61,12 +63,12 @@ fun TonalActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    OutlinedButton(
+    SecondaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -134,7 +136,7 @@ fun MarkForDeletionToggle(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {
                     Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(iconSize))
-                    Text(stringResource(R.string.review_viewer_marked), style = textStyle, maxLines = 1, softWrap = false)
+                    Text(stringResource(R.string.review_viewer_marked), style = textStyle, maxLines = 2)
                 }
             }
             Spacer(Modifier.size(Spacing.xs))
@@ -174,7 +176,7 @@ fun MarkForDeletionToggle(
     ) {
         Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(iconSize))
         Spacer(Modifier.size(Spacing.xs))
-        Text(label, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = textStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

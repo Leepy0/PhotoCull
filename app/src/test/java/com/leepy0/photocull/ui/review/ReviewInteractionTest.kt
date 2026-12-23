@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.review
 
+import com.leepy0.photocull.data.db.TrashSummary
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
@@ -102,6 +103,20 @@ class ReviewInteractionTest {
         assertThat(home).isTrue()
     }
 
+    @Test fun allDoneWithTrashOffersToOpenIt() {
+        var trash = false
+        compose.setContent {
+            ScreenshotFrame {
+                ReviewContent(
+                    ReviewUiState(phase = LoadPhase.READY, trash = TrashSummary(12, 3_000_000_000)),
+                    ReviewActions(onOpenTrash = { trash = true }),
+                )
+            }
+        }
+        compose.onNodeWithText("휴지통 열기").performClick()
+        assertThat(trash).isTrue()
+    }
+
     @Test fun burstBulkActionIsTheBottomPrimaryAndHeaderOffersKeepAll() {
         var bulk = false
         var kept: ReviewTab? = null
@@ -160,8 +175,8 @@ class ReviewInteractionTest {
         compose.setContent {
             ScreenshotFrame { ReviewContent(readyState(ReviewTab.BLUR, blurSelection = setOf(1, 3, 4)), ReviewActions()) }
         }
-        compose.onAllNodes(hasContentDescription("삭제 대상") and isToggleable() and isOn()).assertCountEquals(3)
-        assertThat(compose.onAllNodes(hasContentDescription("삭제 대상") and isToggleable() and isOff()).fetchSemanticsNodes()).isNotEmpty()
+        compose.onAllNodes(hasContentDescription("삭제 대상", substring = true) and isToggleable() and isOn()).assertCountEquals(3)
+        assertThat(compose.onAllNodes(hasContentDescription("삭제 대상", substring = true) and isToggleable() and isOff()).fetchSemanticsNodes()).isNotEmpty()
     }
 
     @Test fun busyDisablesPrimaryAction() {

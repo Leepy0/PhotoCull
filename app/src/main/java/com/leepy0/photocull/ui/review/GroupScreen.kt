@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.review
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -160,8 +161,13 @@ fun GroupContent(
                 },
             )
         },
-        bottomBar = { if (content != null) GroupBottomBar(content, actions) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // 스낵바를 화면 위에 띄우면 베스트 지정·필름스트립을 가린다. 하단 버튼 위에 자리를 내어 내용이 그만큼 줄어들게 한다.
+        bottomBar = {
+            Column {
+                SnackbarHost(snackbarHostState)
+                if (content != null) GroupBottomBar(content, actions) else Spacer(Modifier.navigationBarsPadding())
+            }
+        },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (state) {
@@ -357,6 +363,8 @@ private fun FrameCell(state: GroupUiState.Content, member: MediaCard, actions: G
             onToggle = { actions.onToggle(member.id) },
             onOpen = { actions.onShow(member.id) },
             contentDescription = stringResource(R.string.review_open_photo, member.fileName),
+            itemName = member.fileName,
+            viewing = isCurrent,
             selectable = member.id != state.group.bestId,
             label = member.sharpness?.let { stringResource(R.string.review_sharpness, it.roundToInt()) },
             badge = when {

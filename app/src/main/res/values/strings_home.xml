@@ -59,7 +59,7 @@
 
     <!-- 사진 보정 -->
     <string name="home_enhance_title">사진 보정</string>
-    <string name="home_enhance_body">JPG에 색감 프리셋을 입혀 새 사진으로 저장합니다</string>
+    <string name="home_enhance_body">JPG에 색감 프리셋 적용 · 새 사진으로 저장</string>
 
     <!-- 마지막 가져오기 -->
     <string name="home_last_title">마지막 가져오기</string>
@@ -82,4 +82,7 @@
     <string name="home_action_review_continue_with">검토 계속 · %1$s</string>
     <string name="home_action_review_start">검토 시작</string>
     <string name="home_action_review_start_with">검토 시작 · %1$s</string>
+    <string name="home_trash_title">휴지통 %1$s개 · %2$s</string>
+    <string name="home_trash_body">비우면 폰 공간 확보</string>
+    <string name="home_card_check_permission">권한 설정</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.leepy0.photocull.ui.home
 
+import androidx.compose.material.icons.outlined.Delete
+import com.leepy0.photocull.data.db.TrashSummary
+import com.leepy0.photocull.importer.ImportError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -138,6 +141,11 @@ internal fun CardStatusCard(status: HomeCardStatus, actions: HomeActions, modifi
                     BodyText(texts.cause)
                     BodyText(texts.fix)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        if (status.error == ImportError.NoPermission) {
+                            TextButton(onClick = actions.onGrantPermission, modifier = Modifier.heightIn(min = Spacing.touchTarget)) {
+                                Text(stringResource(R.string.home_card_check_permission))
+                            }
+                        }
                         TextButton(onClick = actions.onRescan, modifier = Modifier.heightIn(min = Spacing.touchTarget)) {
                             Text(stringResource(R.string.home_card_check_again))
                         }
@@ -443,20 +451,43 @@ private fun ReviewRow(
 
 @Composable
 internal fun EnhanceSection(actions: HomeActions) {
+    LinkSection(
+        icon = Icons.Outlined.AutoFixHigh,
+        title = stringResource(R.string.home_enhance_title),
+        body = stringResource(R.string.home_enhance_body),
+        onClick = actions.onOpenEnhance,
+    )
+}
+
+/** 휴지통에 든 것이 있을 때만: 용량과 바로 가기(비워야 공간이 생긴다) */
+@Composable
+internal fun TrashSection(trash: TrashSummary, actions: HomeActions) {
+    if (trash.count <= 0) return
+    LinkSection(
+        icon = Icons.Outlined.Delete,
+        title = stringResource(R.string.home_trash_title, countText(trash.count), sizeText(trash.bytes)),
+        body = stringResource(R.string.home_trash_body),
+        onClick = actions.onOpenTrash,
+    )
+}
+
+/** 다른 화면으로 가는 한 줄 */
+@Composable
+private fun LinkSection(icon: ImageVector, title: String, body: String, onClick: () -> Unit) {
     SectionSurface {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Spacing.primaryButtonHeight)
-                .clickable(role = Role.Button, onClick = actions.onOpenEnhance)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.m, vertical = Spacing.s),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.AutoFixHigh, contentDescription = null)
+            Icon(icon, contentDescription = null)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.home_enhance_title), style = MaterialTheme.typography.bodyLarge)
-                BodyText(stringResource(R.string.home_enhance_body))
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                BodyText(body)
             }
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,

@@ -189,4 +189,9 @@ class SettingsScreenshotTest {
             SettingsActions(),
         )
     }
+
+    @Config(qualifiers = TALL, fontScale = 1.5f)
+    @Test fun largeFont() = compose.capture("settings_large_font") {
+        SettingsContent(sampleState().copy(keptCount = 214), SettingsActions())
+    }
 }

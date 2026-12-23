@@ -1,5 +1,7 @@
 package com.leepy0.photocull.ui.components
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.TopAppBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
@@ -45,11 +47,18 @@ fun IosTopBar(
     title: @Composable () -> Unit,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    height: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
 ) {
-    CenterAlignedTopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = iosBarColors())
+    CenterAlignedTopAppBar(
+        title = title,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        expandedHeight = height,
+        colors = iosBarColors(),
+    )
 }
 
-/** 최상위 화면용 큰 제목(스크롤하면 인라인 제목으로 접힘) */
+/** 최상위 화면용 큰 제목(스크롤하면 인라인 제목으로 접힘). 높이가 낮은 화면은 한 줄 제목만 두고 스크롤하면 숨긴다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IosLargeTopBar(
@@ -57,6 +66,15 @@ fun IosLargeTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    if (isCompactHeight()) {
+        TopAppBar(
+            title = { Text(title, maxLines = 1) },
+            actions = actions,
+            colors = iosBarColors(),
+            scrollBehavior = scrollBehavior,
+        )
+        return
+    }
     LargeTopAppBar(
         title = { Text(title, maxLines = 1) },
         actions = actions,

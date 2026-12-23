@@ -3,8 +3,8 @@
     <string name="enhance_title">사진 보정</string>
     <string name="enhance_pick">사진 고르기</string>
     <string name="enhance_pick_other">다른 사진</string>
-    <string name="enhance_empty_title">보정할 사진을 고르세요</string>
-    <string name="enhance_empty_body">JPG 사진만 보정할 수 있습니다. 원본은 그대로 두고 새 사진으로 저장합니다</string>
+    <string name="enhance_empty_title">보정할 사진 선택</string>
+    <string name="enhance_empty_body">JPG 사진만 가능 · 원본은 그대로 두고 새 사진으로 저장</string>
     <string name="enhance_loading">사진 여는 중</string>
 
     <!-- 프리셋 -->
@@ -23,18 +23,20 @@
     <string name="enhance_saving">저장 중</string>
 
     <!-- 결과. DCIM/PhotoCull/IMG_0001_edit.jpg -->
-    <string name="enhance_saved">DCIM/%1$s/%2$s로 저장했습니다</string>
-    <string name="enhance_save_failed">저장하지 못했습니다. 폰 저장 공간을 확인하고 다시 시도하세요</string>
-    <string name="enhance_save_missing">원본을 읽지 못해 저장하지 못했습니다. 사진을 다시 고르세요</string>
-    <string name="enhance_save_too_large">사진이 너무 커서 저장하지 못했습니다. 다른 앱을 닫고 다시 시도하세요</string>
-    <string name="enhance_preview_failed">미리보기를 만들지 못했습니다. 프리셋을 다시 고르세요</string>
+    <string name="enhance_saved">DCIM/%1$s/%2$s 저장</string>
+    <string name="enhance_save_failed">저장 실패 · 폰 저장 공간 확인 후 재시도</string>
+    <string name="enhance_save_missing">원본 읽기 실패 · 사진 다시 선택</string>
+    <string name="enhance_save_too_large">사진이 너무 커서 저장 실패 · 다른 앱 닫고 재시도</string>
+    <string name="enhance_preview_failed">미리보기 만들기 실패 · 원본 표시 중</string>
 
     <!-- 열기 오류 -->
-    <string name="enhance_error_unreadable_title">사진을 열지 못했습니다</string>
-    <string name="enhance_error_unreadable_cause">파일이 지워졌거나 손상됐을 수 있습니다</string>
-    <string name="enhance_error_not_jpeg_title">JPG 사진이 아닙니다</string>
-    <string name="enhance_error_not_jpeg_cause">RAW·HEIF 사진은 아직 보정할 수 없습니다</string>
-    <string name="enhance_error_too_large_title">사진이 너무 큽니다</string>
-    <string name="enhance_error_too_large_cause">폰 메모리가 부족해 열지 못했습니다</string>
-    <string name="enhance_error_fix">다른 사진을 골라 주세요</string>
+    <string name="enhance_error_unreadable_title">사진 열기 실패</string>
+    <string name="enhance_error_unreadable_cause">파일 삭제 또는 손상</string>
+    <string name="enhance_error_not_jpeg_title">JPG 사진 아님</string>
+    <string name="enhance_error_not_jpeg_cause">RAW·HEIF 사진은 아직 보정 불가</string>
+    <string name="enhance_error_too_large_title">사진이 너무 큼</string>
+    <string name="enhance_error_too_large_cause">폰 메모리 부족으로 열기 실패</string>
+    <string name="enhance_error_fix">다른 사진 선택</string>
+    <string name="enhance_view_saved">사진 보기</string>
+    <string name="enhance_view_failed">사진 열기 실패 · 갤러리에서 확인</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.leepy0.photocull.ui.importer
 
+import com.leepy0.photocull.data.db.TrashSummary
+import com.leepy0.photocull.ui.components.SecondaryButton
+import com.leepy0.photocull.ui.components.SegmentedChoice
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,13 +30,8 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.SdCard
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,6 +98,8 @@ internal fun ReadyContent(
     moveMode: Boolean,
     wide: Boolean,
     onMoveModeChange: (Boolean) -> Unit,
+    trash: TrashSummary,
+    onOpenTrash: () -> Unit,
     onOpenStorageSettings: () -> Unit,
 ) {
     if (wide) {
@@ -113,7 +113,7 @@ internal fun ReadyContent(
                     CardOverview(summary, moveMode)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-                    DestinationAndSpace(summary, onOpenStorageSettings)
+                    DestinationAndSpace(summary, trash, onOpenTrash, onOpenStorageSettings)
                     MoveModeChoice(moveMode, onMoveModeChange)
                 }
             }
@@ -121,7 +121,7 @@ internal fun ReadyContent(
     } else {
         ScrollingPage {
             CardOverview(summary, moveMode)
-            DestinationAndSpace(summary, onOpenStorageSettings)
+            DestinationAndSpace(summary, trash, onOpenTrash, onOpenStorageSettings)
             MoveModeChoice(moveMode, onMoveModeChange)
         }
     }
@@ -188,7 +188,12 @@ private fun StatTile(label: String, value: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DestinationAndSpace(summary: CardScanSummary, onOpenStorageSettings: () -> Unit) {
+private fun DestinationAndSpace(
+    summary: CardScanSummary,
+    trash: TrashSummary,
+    onOpenTrash: () -> Unit,
+    onOpenStorageSettings: () -> Unit,
+) {
     Group {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -215,29 +220,29 @@ private fun DestinationAndSpace(summary: CardScanSummary, onOpenStorageSettings:
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = onOpenStorageSettings, modifier = Modifier.heightIn(min = Spacing.touchTarget)) {
+            if (trash.count > 0) {
+                SecondaryButton(onClick = onOpenTrash, modifier = Modifier.heightIn(min = Spacing.touchTarget)) {
+                    Text(stringResource(R.string.import_open_trash, sizeText(trash.bytes)))
+                }
+            }
+            SecondaryButton(onClick = onOpenStorageSettings, modifier = Modifier.heightIn(min = Spacing.touchTarget)) {
                 Text(stringResource(R.string.import_storage_settings))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoveModeChoice(moveMode: Boolean, onChange: (Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(stringResource(R.string.import_mode_label), style = MaterialTheme.typography.titleSmall)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            val options = listOf(true to R.string.import_mode_move, false to R.string.import_mode_copy)
-            options.forEachIndexed { index, (value, label) ->
-                SegmentedButton(
-                    selected = moveMode == value,
-                    onClick = { onChange(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    modifier = Modifier.heightIn(min = Spacing.touchTarget),
-                ) { Text(stringResource(label), maxLines = 1) }
-            }
-        }
+        SegmentedChoice(
+            options = listOf(true, false),
+            selected = moveMode,
+            label = { move -> stringResource(if (move) R.string.import_mode_move else R.string.import_mode_copy) },
+            onSelect = onChange,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Text(
             stringResource(if (moveMode) R.string.import_mode_move_desc else R.string.import_mode_copy_desc),
             style = MaterialTheme.typography.bodyMedium,

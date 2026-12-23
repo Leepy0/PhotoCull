@@ -82,7 +82,7 @@ class ImportServiceLifecycleTest {
         override val state: StateFlow<CardState> = MutableStateFlow(CardState.NotConnected)
         override fun refresh() {}
         override fun createAccessIntent(volumeId: String): Intent? = null
-        override fun onAccessGranted(volumeId: String, treeUri: Uri) {}
+        override fun onAccessGranted(volumeId: String, treeUri: Uri): Boolean = true
     }
 
     private inner class Env : ImportEnvironment {

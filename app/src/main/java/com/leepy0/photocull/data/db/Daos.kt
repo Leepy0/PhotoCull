@@ -41,6 +41,9 @@ data class GroupCounts(val groupCount: Int, val photoCount: Int)
 /** 대기 영상 수와 그중 짧은 영상(실수 촬영 후보) 수 */
 data class VideoCounts(val total: Int, val shortCount: Int)
 
+/** 휴지통에 있는 촬영 단위 수(JPG+CR3 = 1개)와 전체 용량 */
+data class TrashSummary(val count: Int = 0, val bytes: Long = 0)
+
 /** 그룹에 속한 행 하나: 사진 id → 그룹 id */
 data class GroupRef(val id: Long, val groupId: Long)
 
@@ -86,6 +89,9 @@ private const val BLUR_WHERE = """m.isPrimary = 1 AND m.type = 'PHOTO' AND m.rev
 
 /** 영상 탭 조건 */
 private const val VIDEO_WHERE = "m.isPrimary = 1 AND m.type = 'VIDEO' AND m.reviewState = 'PENDING' AND $STORED_M"
+
+/** 사용자가 유지하기로 한 대표 파일 */
+private const val KEPT_WHERE = "m.isPrimary = 1 AND m.reviewState = 'KEPT' AND $STORED_M"
 
 /** 그룹 멤버로 보일 수 있는 행 */
 private const val GROUP_MEMBER_WHERE =
@@ -210,6 +216,20 @@ interface MediaDao {
            WHERE m.isPrimary = 1 AND m.reviewState = 'TRASHED' ORDER BY m.trashedAt DESC"""
     )
     fun observeTrashed(): Flow<List<ReviewRow>>
+
+    @Query(
+        """SELECT COALESCE(SUM(CASE WHEN isPrimary = 1 THEN 1 ELSE 0 END), 0) AS count,
+               COALESCE(SUM(srcSize), 0) AS bytes
+           FROM media_item WHERE reviewState = 'TRASHED'"""
+    )
+    fun observeTrashSummary(): Flow<TrashSummary>
+
+    /** '유지'로 표시한 사진·영상 수(휴지통에서 복원한 것 포함) */
+    @Query("SELECT COUNT(*) FROM media_item m WHERE $KEPT_WHERE")
+    fun observeKeptCount(): Flow<Int>
+
+    @Query("SELECT m.id FROM media_item m WHERE $KEPT_WHERE")
+    suspend fun keptIds(): List<Long>
 
     @Query("SELECT m.*, $UNIT_COLUMNS FROM media_item m WHERE m.id IN (:ids)")
     suspend fun reviewRows(ids: List<Long>): List<ReviewRow>

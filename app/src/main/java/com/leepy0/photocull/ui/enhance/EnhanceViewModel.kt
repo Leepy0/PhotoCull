@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.enhance
 
+import com.leepy0.photocull.enhance.SavedPhoto
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -36,24 +37,30 @@ data class EnhanceUiState(
     val showOriginal: Boolean = false,
     /** [preset]을 100%로 입힌 미리보기. 만드는 중이면 null */
     val edited: Bitmap? = null,
+    /** [preset] 미리보기를 만들지 못함(미리보기 자리에 [다시 시도]) */
+    val previewFailed: Boolean = false,
     val saving: Boolean = false,
 ) {
     val canSave: Boolean get() = phase is EnhancePhase.Ready && !saving && strength > 0
 }
 
 sealed interface EnhanceMessage {
-    data class Saved(val fileName: String) : EnhanceMessage
+    data class Saved(val photo: SavedPhoto) : EnhanceMessage
     data class SaveFailed(val failure: EnhanceFailure) : EnhanceMessage
-    data object PreviewFailed : EnhanceMessage
 }
 
 /** 사진 한 장을 열어 프리셋을 고르고 새 파일로 저장한다. 저장은 [workScope]에서 돌아 화면을 떠나도 끝까지 간다. */
 class EnhanceViewModel(
     private val enhancer: PhotoEnhancer,
     private val workScope: CoroutineScope,
+    /** 저장이 끝나기 전에 화면을 떠났을 때 결과를 알리는 통로(스낵바를 보여줄 화면이 없다) */
+    private val onFinishedAway: (EnhanceMessage) -> Unit = {},
 ) : ViewModel() {
 
-    constructor(container: AppContainer) : this(container.enhancer, container.appScope)
+    constructor(container: AppContainer, onFinishedAway: (EnhanceMessage) -> Unit) :
+        this(container.enhancer, container.appScope, onFinishedAway)
+
+    @Volatile private var cleared = false
 
     private val _state = MutableStateFlow(EnhanceUiState())
     val state: StateFlow<EnhanceUiState> = _state.asStateFlow()
@@ -72,7 +79,7 @@ class EnhanceViewModel(
         openJob?.cancel()
         previewJob?.cancel()
         previews.clear()
-        _state.update { it.copy(phase = EnhancePhase.Loading, edited = null, showOriginal = false) }
+        _state.update { it.copy(phase = EnhancePhase.Loading, edited = null, previewFailed = false, showOriginal = false) }
         openJob = viewModelScope.launch {
             try {
                 val photo = enhancer.open(uri)
@@ -110,8 +117,12 @@ class EnhanceViewModel(
                 EnhanceMessage.SaveFailed(e.failure)
             }
             _state.update { it.copy(saving = false) }
-            _messages.trySend(message)
+            if (cleared) onFinishedAway(message) else _messages.trySend(message)
         }
+    }
+
+    override fun onCleared() {
+        cleared = true
     }
 
     private fun loadPreview() {
@@ -119,7 +130,7 @@ class EnhanceViewModel(
         val s = _state.value
         val photo = (s.phase as? EnhancePhase.Ready)?.photo ?: return
         val ready = previews[s.preset]
-        _state.update { it.copy(edited = ready) }
+        _state.update { it.copy(edited = ready, previewFailed = false) }
         if (ready != null) return
         previewJob = viewModelScope.launch {
             try {
@@ -127,7 +138,7 @@ class EnhanceViewModel(
                 previews[s.preset] = edited
                 _state.update { it.copy(edited = edited) }
             } catch (e: EnhanceException) {
-                _messages.trySend(EnhanceMessage.PreviewFailed)
+                _state.update { it.copy(previewFailed = true) }
             }
         }
     }

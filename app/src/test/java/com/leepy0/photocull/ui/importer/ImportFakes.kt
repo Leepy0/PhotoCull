@@ -163,5 +163,5 @@ open class FakeImportFlowSource(
     }
 
     override fun createAccessIntent(volumeId: String): Intent? = null
-    override fun onAccessGranted(volumeId: String, treeUri: Uri) = Unit
+    override fun onAccessGranted(volumeId: String, treeUri: Uri): Boolean = true
 }

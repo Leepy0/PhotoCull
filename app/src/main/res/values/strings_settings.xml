@@ -117,4 +117,9 @@
     <string name="settings_error_title">설정 불러오기 실패</string>
     <string name="settings_error_cause">저장된 설정 읽기 오류</string>
     <string name="settings_error_fix">재시도 · 계속되면 앱 재시작</string>
+    <string name="settings_review_again">유지한 사진 다시 검토</string>
+    <string name="settings_review_again_desc">유지로 정리한 %1$d개를 검토 목록에 다시 표시</string>
+    <string name="settings_review_again_none">유지로 정리한 사진 없음</string>
+    <string name="settings_review_again_done">%1$d개 검토 목록에 다시 표시</string>
+    <string name="settings_review_again_failed">다시 검토 실패 · 재시도</string>
 </resources>

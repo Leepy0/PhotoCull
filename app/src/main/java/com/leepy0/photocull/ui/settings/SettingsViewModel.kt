@@ -1,5 +1,6 @@
 package com.leepy0.photocull.ui.settings
 
+import kotlinx.coroutines.flow.onStart
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -63,13 +64,17 @@ class SettingsViewModel(
         }
     }
 
+    private val keptCount: Flow<Int> = container.review.keptCount()
+        .onStart { emit(0) }
+        .catch { e -> if (e is CancellationException) throw e else emit(0) }
+
     val state: StateFlow<SettingsUiState> = combine(
         loaded,
         permissions,
         crash,
         container.update.state,
-        retentionConfirm,
-    ) { result, perms, lastCrash, update, confirm ->
+        combine(retentionConfirm, keptCount, ::Pair),
+    ) { result, perms, lastCrash, update, (confirm, kept) ->
         val value = result.getOrNull()
         SettingsUiState(
             phase = if (value == null) SettingsPhase.ERROR else SettingsPhase.READY,
@@ -81,6 +86,7 @@ class SettingsViewModel(
             lastCrash = lastCrash,
             exampleMonth = currentMonth(),
             retentionConfirm = confirm,
+            keptCount = kept,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState(versionLine = versionLine))
 
@@ -126,6 +132,27 @@ class SettingsViewModel(
     }
 
     fun setShortVideo(ms: Long) = write { setShortVideoMs(ms) }
+
+    /** 유지로 정리한 사진·영상을 다시 검토 목록에. 되돌릴 수 있어 확인 없이 하고 스낵바로 [실행 취소]를 준다. */
+    fun reviewKeptAgain() = changeReviewState {
+        val ids = container.review.reviewKeptAgain()
+        if (ids.isNotEmpty()) _messages.trySend(SettingsMessage.ReviewAgain(ids))
+    }
+
+    fun undoReviewKeptAgain(ids: List<Long>) = changeReviewState { container.review.keep(ids) }
+
+    private fun changeReviewState(block: suspend () -> Unit) {
+        container.appScope.launch {
+            try {
+                block()
+                container.analysis.regroup()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _messages.trySend(SettingsMessage.ReviewAgainFailed)
+            }
+        }
+    }
 
     // ---- 휴지통 ----
 

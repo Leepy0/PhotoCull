@@ -1,5 +1,8 @@
 package com.leepy0.photocull.ui.nav
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.window.core.layout.WindowSizeClass
+import com.leepy0.photocull.ui.components.isCompactHeight
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
@@ -129,7 +132,12 @@ fun AppNavHost(
     }
 
     val isTopLevel = current == null || topLevels.any { t -> current.isRoute(t.routeClass) }
-    val adaptiveType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+    // 가로로 돌린 접힌 폰은 높이가 낮아 하단 바까지 두면 내용이 거의 남지 않는다 → 옆 레일
+    val adaptiveType = if (isCompactHeight() && LocalConfiguration.current.screenWidthDp >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) {
+        NavigationSuiteType.NavigationRail
+    } else {
+        NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+    }
 
     val barColors = NavigationBarItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -190,6 +198,7 @@ fun AppNavHost(
                         whenResumed(owner) { navController.navigate(GroupRoute(id)) { launchSingleTop = true } }
                     },
                     onOpenHome = dropUnlessResumed { navController.navigateTopLevel(HomeRoute) },
+                    onOpenTrash = dropUnlessResumed { navController.navigateTopLevel(TrashRoute) },
                 )
             }
             composable<GroupRoute> { entry ->
@@ -213,14 +222,8 @@ fun AppNavHost(
             composable<ImportRoute> {
                 ImportScreen(
                     onBack = dropUnlessResumed { if (!navController.popBackStack()) navController.navigateTopLevel(HomeRoute) },
-                    onOpenReview = dropUnlessResumed {
-                        // 가져오기 화면은 기록에 남기지 않고, 검토 화면은 보던 상태가 있으면 되살린다
-                        navController.navigate(ReviewRoute()) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = false }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    onOpenReview = dropUnlessResumed { navController.leaveImportTo(ReviewRoute()) },
+                    onOpenTrash = dropUnlessResumed { navController.leaveImportTo(TrashRoute) },
                 )
             }
             composable<OnboardingRoute> { entry ->
@@ -243,6 +246,15 @@ private fun NavDestination.isRoute(routeClass: KClass<*>): Boolean = hierarchy.a
 private fun NavHostController.navigateTopLevel(route: Any) {
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** 가져오기 → 하단 탭: 가져오기 화면은 기록에 남기지 않고, 열 화면은 보던 상태가 있으면 되살린다 */
+private fun NavHostController.leaveImportTo(route: Any) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = false }
         launchSingleTop = true
         restoreState = true
     }
