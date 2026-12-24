@@ -106,7 +106,22 @@ class ReviewScreenshotTest {
     }
 
     @Test fun allDone() = compose.capture("review_all_done_phone") {
-        ReviewContent(ReviewUiState(phase = LoadPhase.READY, tab = ReviewTab.VIDEO), ReviewActions())
+        ReviewContent(ReviewUiState(phase = LoadPhase.READY, tab = ReviewTab.VIDEO, libraryCount = 324), ReviewActions())
+    }
+
+    @Test fun nothingImported() = compose.capture("review_nothing_imported_phone") {
+        ReviewContent(ReviewUiState(phase = LoadPhase.READY), ReviewActions())
+    }
+
+    @Test fun burstWithCustomChoice() = compose.capture("review_burst_custom_phone") {
+        val group = FakeData.groups.first()
+        val marks = group.members.associate { it.id to (it.id in 106L..109L) }
+        ReviewContent(readyState(ReviewTab.BURST).copy(burstMarks = marks, libraryCount = 324), ReviewActions())
+    }
+
+    @Config(qualifiers = PHONE_LAND)
+    @Test fun blurLandscapeWithLibrary() = compose.capture("review_blur_library_land") {
+        ReviewContent(readyState(ReviewTab.BLUR).copy(libraryCount = 324), ReviewActions())
     }
 
     @Test fun allDoneWithTrash() = compose.capture("review_all_done_trash_phone") {

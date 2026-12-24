@@ -2,6 +2,9 @@ package com.leepy0.photocull.ui.review
 
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -38,15 +41,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +78,7 @@ import com.leepy0.photocull.ui.viewer.CompareViewer
 import com.leepy0.photocull.ui.viewer.CompareViewerState
 import com.leepy0.photocull.ui.viewer.ViewerTopBar
 import com.leepy0.photocull.ui.viewer.ZoomToggleButton
+import com.leepy0.photocull.ui.viewer.canEnhance
 import com.leepy0.photocull.ui.viewer.rememberCompareViewerState
 import com.leepy0.photocull.ui.viewer.viewerExifLine
 import com.leepy0.photocull.ui.viewer.viewerMetaLine
@@ -86,16 +95,18 @@ data class GroupActions(
     val onPinBest: (Long) -> Unit = {},
     val onDelete: () -> Unit = {},
     val onKeepAll: () -> Unit = {},
+    /** 지금 보는 사진을 보정 화면으로(파일 경로) */
+    val onEnhance: (String) -> Unit = {},
 )
 
 /**
  * 연사/유사 그룹 정리: 큰 확대 뷰어(같은 위치 비교) + 필름스트립(접힘: 아래 가로, 펼침: 오른쪽 그리드).
- * 기본 선택 = 베스트 외 전부(베스트는 지울 수 없다). 삭제하면 나머지는 '유지'로 처리하고 검토 화면으로 돌아간다.
+ * 기본 선택 = 베스트 외 전부(베스트는 지울 수 없다). 삭제하면 나머지는 '유지'로 처리하고 다음 그룹으로 이어 간다(남은 그룹이 없으면 검토 화면으로).
  * 결과(실행 취소 스낵바)는 검토 화면과 함께 쓰는 [ReviewEvents]로 알려, 어느 화면에서든 되돌릴 수 있다.
- * [onDone]: 정리를 마쳐 화면을 닫을 때(기본은 [onBack]).
+ * [onDone]: 정리를 마쳤을 때. 이어서 열 그룹 id를 넘기고, 남은 그룹이 없으면 null.
  */
 @Composable
-fun GroupScreen(groupId: Long, onBack: () -> Unit, onDone: () -> Unit = onBack) {
+fun GroupScreen(groupId: Long, onBack: () -> Unit, onDone: (nextGroupId: Long?) -> Unit, onEnhance: (String) -> Unit) {
     val container = LocalAppContainer.current
     val events = rememberReviewEvents()
     val vm: GroupViewModel = viewModel(key = "group-$groupId") { GroupViewModel(container, groupId, events) }
@@ -104,7 +115,7 @@ fun GroupScreen(groupId: Long, onBack: () -> Unit, onDone: () -> Unit = onBack) 
     val currentOnDone by rememberUpdatedState(onDone)
 
     LaunchedEffect(vm) {
-        vm.finished.collect { currentOnDone() }
+        vm.finished.collect { currentOnDone(it.nextGroupId) }
     }
     ReviewMessagesEffect(events, snackbar, onUndo = vm::undo)
 
@@ -119,6 +130,7 @@ fun GroupScreen(groupId: Long, onBack: () -> Unit, onDone: () -> Unit = onBack) 
             onPinBest = vm::pinBest,
             onDelete = vm::deleteSelected,
             onKeepAll = vm::keepAll,
+            onEnhance = onEnhance,
         ),
     )
 }
@@ -157,6 +169,12 @@ fun GroupContent(
                                 maxLines = 1,
                             )
                         }
+                    }
+                },
+                actions = {
+                    val current = content?.current
+                    if (current != null && current.canEnhance()) {
+                        TextButton(onClick = { actions.onEnhance(current.path) }) { Text(stringResource(R.string.viewer_enhance)) }
                     }
                 },
             )
@@ -201,7 +219,7 @@ private fun GroupBody(state: GroupUiState.Content, actions: GroupActions, compar
                 Modifier.fillMaxSize().padding(start = Spacing.m, end = Spacing.m, bottom = Spacing.m),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
-                FrameViewer(state, compareState, Modifier.weight(VIEWER_WEIGHT).fillMaxHeight())
+                FrameViewer(state, actions, compareState, Modifier.weight(VIEWER_WEIGHT).fillMaxHeight())
                 Column(Modifier.weight(SIDE_WEIGHT).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     FrameActions(state, actions)
                     FrameGrid(state, actions, Modifier.weight(1f))
@@ -209,7 +227,7 @@ private fun GroupBody(state: GroupUiState.Content, actions: GroupActions, compar
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                FrameViewer(state, compareState, Modifier.weight(1f).fillMaxWidth())
+                FrameViewer(state, actions, compareState, Modifier.weight(1f).fillMaxWidth())
                 FrameActions(state, actions, Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs))
                 FrameStrip(state, actions)
             }
@@ -217,12 +235,31 @@ private fun GroupBody(state: GroupUiState.Content, actions: GroupActions, compar
     }
 }
 
-/** 큰 확대 뷰어 + 위쪽 정보(파일명·순서·선명도·배지·확대 토글) */
+internal const val FRAME_VIEWER_TAG = "frameViewer"
+
+/** 큰 확대 뷰어 + 위쪽 정보(파일명·순서·선명도·배지·확대 토글). 확대하지 않았을 때는 좌우로 밀어 앞뒤 사진으로 넘긴다. */
 @Composable
-private fun FrameViewer(state: GroupUiState.Content, compareState: CompareViewerState, modifier: Modifier) {
+private fun FrameViewer(state: GroupUiState.Content, actions: GroupActions, compareState: CompareViewerState, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     val current = state.current
-    Box(modifier) {
+    val latest by rememberUpdatedState(state)
+    val swipeDistance = with(LocalDensity.current) { Spacing.xxl.toPx() }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    val swipe = Modifier.draggable(
+        state = rememberDraggableState { delta -> dragged += delta },
+        orientation = Orientation.Horizontal,
+        enabled = !compareState.isZoomedIn,
+        onDragStarted = { dragged = 0f },
+        onDragStopped = {
+            val target = when {
+                dragged <= -swipeDistance -> latest.nextId
+                dragged >= swipeDistance -> latest.previousId
+                else -> null
+            }
+            target?.let(actions.onShow)
+        },
+    )
+    Box(modifier.testTag(FRAME_VIEWER_TAG).then(swipe)) {
         CompareViewer(card = current, state = compareState, modifier = Modifier.fillMaxSize())
         FrameBadges(
             group = state.group,
@@ -380,10 +417,12 @@ private fun FrameCell(state: GroupUiState.Content, member: MediaCard, actions: G
 private fun GroupBottomBar(state: GroupUiState.Content, actions: GroupActions) {
     BottomActionBar {
         val selected = state.selectedCount
-        val hint = if (selected > 0) {
-            stringResource(R.string.review_group_keep_rest_hint, state.group.members.size - selected)
-        } else {
-            stringResource(R.string.review_group_keep_all_hint, state.pendingIds.size)
+        val rest = state.group.members.size - selected
+        val hint = when {
+            selected > 0 && state.otherGroups > 0 -> stringResource(R.string.review_group_keep_rest_next_hint, rest, state.otherGroups)
+            selected > 0 -> stringResource(R.string.review_group_keep_rest_hint, rest)
+            state.otherGroups > 0 -> stringResource(R.string.review_group_keep_all_next_hint, state.pendingIds.size, state.otherGroups)
+            else -> stringResource(R.string.review_group_keep_all_hint, state.pendingIds.size)
         }
         AdaptiveActionRow(hint = hint, showHintWhenNarrow = true) {
             if (selected > 0) {

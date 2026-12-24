@@ -13,8 +13,12 @@ import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.leepy0.photocull.data.settings.BlurSensitivity
@@ -43,7 +47,7 @@ class ReviewInteractionTest {
         }
         compose.onNodeWithText("3장 삭제 · ${bytesText(79 * MB)}").performClick()
         // 휴지통 이동이라 공간이 바로 생기지 않는다는 안내(폰에서도)
-        compose.onNodeWithText("휴지통으로 이동 · 휴지통 비우면 공간 확보").assertExists()
+        compose.onNodeWithText("나머지 7장은 목록에 남음 · 휴지통 비우면 공간 확보").assertExists()
         assertThat(deleted).isEqualTo(ReviewTab.BLUR)
     }
 
@@ -93,12 +97,13 @@ class ReviewInteractionTest {
         assertThat(selected).isEqualTo(ReviewTab.BURST)
     }
 
-    @Test fun allDoneOffersHome() {
+    @Test fun nothingImportedOffersHome() {
         var home = false
         compose.setContent {
             ScreenshotFrame { ReviewContent(ReviewUiState(phase = LoadPhase.READY), ReviewActions(onOpenHome = { home = true })) }
         }
-        compose.onNodeWithText("정리 완료").assertExists()
+        compose.onNodeWithText("정리 완료").assertDoesNotExist()
+        compose.onNodeWithText("가져온 사진 없음").assertExists()
         compose.onNodeWithText("홈으로").performClick()
         assertThat(home).isTrue()
     }
@@ -279,5 +284,53 @@ class ReviewInteractionTest {
         items.value = emptyList()
         compose.waitForIdle()
         assertThat(dismissed).isTrue()
+    }
+
+    @Test fun allDoneOffersImportedPhotos() {
+        var library = false
+        compose.setContent {
+            ScreenshotFrame {
+                ReviewContent(ReviewUiState(phase = LoadPhase.READY, libraryCount = 20), ReviewActions(onOpenLibrary = { library = true }))
+            }
+        }
+        compose.onNodeWithText("정리 완료").assertExists()
+        compose.onNodeWithText("가져온 사진 보기 (20개)").performClick()
+        assertThat(library).isTrue()
+    }
+
+    @Test fun deletingEverythingSaysNothingAboutTheRest() {
+        compose.setContent {
+            ScreenshotFrame { ReviewContent(readyState(ReviewTab.BLUR, blurSelection = FakeData.blur.map { it.id }.toSet()), ReviewActions()) }
+        }
+        compose.onNodeWithText("휴지통으로 이동 · 휴지통 비우면 공간 확보").assertExists()
+    }
+
+    @Test fun swipingTheLargePhotoShowsTheNextOne() {
+        val group = FakeData.groups.first()
+        val shown = mutableListOf<Long>()
+        compose.setContent {
+            ScreenshotFrame {
+                GroupContent(GroupUiState.Content(group, group.defaultSelection(), currentId = 103), GroupActions(onShow = { shown += it }))
+            }
+        }
+        val viewer = compose.onNodeWithTag(FRAME_VIEWER_TAG)
+        viewer.performTouchInput { swipeLeft() }
+        viewer.performTouchInput { swipeRight() }
+        assertThat(shown).containsExactly(104L, 102L).inOrder()
+    }
+
+    @Test fun viewerOffersEnhanceOnlyForJpeg() {
+        var enhanced: String? = null
+        val raw = photo(2).copy(path = "/storage/emulated/0/DCIM/R10/IMG_1002.CR3", fileName = "IMG_1002.CR3", mimeType = "image/x-canon-cr3")
+        compose.setContent {
+            ScreenshotFrame {
+                PhotoViewerContent(items = listOf(photo(1), raw), initialIndex = 0, onDismiss = {}, onEnhance = { enhanced = it.path })
+            }
+        }
+        compose.onNodeWithText("이 사진 보정").performClick()
+        assertThat(enhanced).isEqualTo(photo(1).path)
+        compose.onNodeWithContentDescription("다음").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("이 사진 보정").assertDoesNotExist()
     }
 }

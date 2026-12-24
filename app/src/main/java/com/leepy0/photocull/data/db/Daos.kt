@@ -90,6 +90,9 @@ private const val BLUR_WHERE = """m.isPrimary = 1 AND m.type = 'PHOTO' AND m.rev
 /** 영상 탭 조건 */
 private const val VIDEO_WHERE = "m.isPrimary = 1 AND m.type = 'VIDEO' AND m.reviewState = 'PENDING' AND $STORED_M"
 
+/** 폰에 있는 가져온 사진·영상(휴지통 제외) */
+private const val LIBRARY_WHERE = "m.isPrimary = 1 AND m.reviewState IN ('PENDING','KEPT') AND $STORED_M"
+
 /** 사용자가 유지하기로 한 대표 파일 */
 private const val KEPT_WHERE = "m.isPrimary = 1 AND m.reviewState = 'KEPT' AND $STORED_M"
 
@@ -223,6 +226,13 @@ interface MediaDao {
            FROM media_item WHERE reviewState = 'TRASHED'"""
     )
     fun observeTrashSummary(): Flow<TrashSummary>
+
+    /** 가져온 사진·영상 전체, 최근에 찍은 순 */
+    @Query("SELECT m.*, $UNIT_COLUMNS FROM media_item m WHERE $LIBRARY_WHERE ORDER BY m.capturedAt DESC, m.srcRelPath DESC")
+    fun observeLibrary(): Flow<List<ReviewRow>>
+
+    @Query("SELECT COUNT(*) FROM media_item m WHERE $LIBRARY_WHERE")
+    fun observeLibraryCount(): Flow<Int>
 
     /** '유지'로 표시한 사진·영상 수(휴지통에서 복원한 것 포함) */
     @Query("SELECT COUNT(*) FROM media_item m WHERE $KEPT_WHERE")

@@ -10,6 +10,8 @@
     <string name="viewer_image_error_title">사진 열기 실패</string>
     <string name="viewer_image_error_body">파일이 옮겨졌거나 삭제됨</string>
     <string name="viewer_image_corrupt_body">파일 손상 또는 지원하지 않는 형식</string>
+    <string name="viewer_enhance">보정</string>
+    <string name="viewer_enhance_photo">이 사진 보정</string>
     <string name="viewer_previous">이전</string>
     <string name="viewer_next">다음</string>
 

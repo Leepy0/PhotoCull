@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.leepy0.photocull.R
-import com.leepy0.photocull.analysis.BlurThresholds
 import com.leepy0.photocull.data.review.MediaCard
 import com.leepy0.photocull.data.settings.BlurSensitivity
 import com.leepy0.photocull.ui.components.SelectableThumbnail
@@ -142,7 +141,7 @@ internal fun BlurTab(
     }
 }
 
-/** 민감도 + [모두 선택] 한 줄, 그 아래 무엇을 어떤 순서로 보여주는지 작은 설명. 글자를 크게 쓰면 민감도가 한 줄을 다 쓴다. */
+/** 민감도 + [모두 선택] 한 줄, 그 아래 이 민감도가 무엇을 찾는지 작은 설명. 글자를 크게 쓰면 민감도가 한 줄을 다 쓴다. */
 @Composable
 private fun BlurHeader(
     sensitivity: BlurSensitivity,
@@ -182,7 +181,7 @@ private fun BlurHeader(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val caption = buildString {
-                append(stringResource(R.string.review_blur_caption, BlurThresholds.threshold(sensitivity).roundToInt()))
+                append(stringResource(sensitivityDescription(sensitivity)))
                 if (selectedCount > 0) {
                     append(" · ")
                     append(stringResource(R.string.review_selected_count, selectedCount))
@@ -197,6 +196,13 @@ private fun BlurHeader(
             if (largeFont) toggleAll()
         }
     }
+}
+
+/** 설정 화면의 민감도 설명과 같은 문구 */
+private fun sensitivityDescription(value: BlurSensitivity): Int = when (value) {
+    BlurSensitivity.LOW -> R.string.settings_blur_low_desc
+    BlurSensitivity.NORMAL -> R.string.settings_blur_normal_desc
+    BlurSensitivity.HIGH -> R.string.settings_blur_high_desc
 }
 
 @Composable

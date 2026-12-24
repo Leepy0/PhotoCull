@@ -30,15 +30,15 @@ class GroupViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     /** 그룹 100: 101..112, 베스트 105 */
-    private inner class Harness(scope: TestScope, groupId: Long = 100) {
+    private inner class Harness(scope: TestScope, groupId: Long = 100, choices: BurstChoices = BurstChoices()) {
         val source = FakeReviewDataSource(workScope = CoroutineScope(SupervisorJob() + dispatcher))
         val messages = mutableListOf<ReviewMessage>()
         val store = ViewModelStore()
         val vm: GroupViewModel = ViewModelProvider.create(
             store,
-            viewModelFactory { initializer { GroupViewModel(source, groupId) { messages += it } } },
+            viewModelFactory { initializer { GroupViewModel(source, groupId, choices) { messages += it } } },
         )[GroupViewModel::class]
-        val finished = mutableListOf<ReviewMessage>()
+        val finished = mutableListOf<GroupViewModel.Finished>()
 
         init {
             scope.backgroundScope.launch { vm.state.collect {} }
@@ -133,7 +133,7 @@ class GroupViewModelTest {
         val message = h.messages.single() as ReviewMessage.Trashed
         assertThat(message.moved).isEqualTo(expectedDelete.size)
         assertThat(message.batch.keptIds).containsExactly(105L, 112L)
-        assertThat(h.finished.single()).isEqualTo(message)
+        assertThat(h.finished.single()).isEqualTo(GroupViewModel.Finished(message, nextGroupId = 200))
         // 정리한 뒤 그룹이 사라져도 '이미 정리됨' 화면을 보이지 않는다
         assertThat(h.vm.state.value).isEqualTo(GroupUiState.Loading)
     }
@@ -158,7 +158,7 @@ class GroupViewModelTest {
         h.vm.keepAll()
         advanceUntilIdle()
         assertThat(h.source.keepCalls.single()).containsExactlyElementsIn((101L..112L).toList())
-        val message = h.finished.single() as ReviewMessage.Kept
+        val message = h.finished.single().message as ReviewMessage.Kept
         assertThat(message.ids).hasSize(12)
         assertThat(h.messages.single()).isEqualTo(message)
     }
@@ -195,5 +195,37 @@ class GroupViewModelTest {
         advanceUntilIdle()
         assertThat(h.finished).isEmpty()
         assertThat(h.messages.single()).isEqualTo(ReviewMessage.ActionFailed)
+    }
+
+    @Test fun choiceSurvivesLeavingTheScreen() = runTest(dispatcher) {
+        val choices = BurstChoices()
+        val first = Harness(this, choices = choices)
+        first.vm.toggle(103)
+        val chosen = first.content.selection
+        first.store.clear()
+
+        val second = Harness(this, choices = choices)
+        assertThat(second.content.selection).isEqualTo(chosen)
+        // 다른 그룹은 기본 선택 그대로
+        assertThat(Harness(this, groupId = 200, choices = choices).content.selection).containsExactly(201L, 203L)
+    }
+
+    @Test fun lastGroupGoesBackToASkippedOne() = runTest(dispatcher) {
+        val last = Harness(this, groupId = 300)
+        assertThat(last.content.otherGroups).isEqualTo(2)
+        last.vm.deleteSelected()
+        advanceUntilIdle()
+        assertThat(last.finished.single().nextGroupId).isEqualTo(100L)
+    }
+
+    @Test fun lastRemainingGroupHasNoNext() = runTest(dispatcher) {
+        val source = FakeReviewDataSource(groups = FakeData.groups.take(1), workScope = CoroutineScope(SupervisorJob() + dispatcher))
+        val vm = GroupViewModel(source, 100)
+        val finished = mutableListOf<GroupViewModel.Finished>()
+        backgroundScope.launch { vm.state.collect {} }
+        backgroundScope.launch { vm.finished.collect { finished += it } }
+        vm.deleteSelected()
+        advanceUntilIdle()
+        assertThat(finished.single().nextGroupId).isNull()
     }
 }

@@ -41,6 +41,8 @@
     <!-- 가져오기 시작 · 324개 · 18.4 GB -->
     <string name="import_start">가져오기 시작 · %1$s개 · %2$s</string>
     <string name="import_start_no_space">공간 부족 · %1$s 더 필요</string>
+    <string name="import_start_hint_move">폰에 저장·검증한 파일은 카드에서 삭제</string>
+    <string name="import_start_hint_copy">카드 원본은 그대로 남음</string>
     <string name="import_notification_hint">알림 허용 시 화면이 꺼져도 진행 상황 확인 가능</string>
     <string name="import_nothing_new_title">새 파일 없음</string>
     <string name="import_nothing_new_body">이 카드의 %1$s개 모두 가져옴</string>

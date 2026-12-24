@@ -52,6 +52,14 @@ class TrashScreenshotTest {
         TrashContent(TrashFakeData.ready(items = emptyList()), TrashActions(onOpenReview = {}))
     }
 
+    @Test fun fromImport() = compose.capture("trash_from_import_phone") {
+        TrashContent(TrashFakeData.ready(), TrashActions(onBackToImport = {}))
+    }
+
+    @Test fun emptyFromImport() = compose.capture("trash_empty_from_import_phone") {
+        TrashContent(TrashFakeData.ready(items = emptyList()), TrashActions(onOpenReview = {}, onBackToImport = {}))
+    }
+
     @Test fun loading() = compose.capture("trash_loading_phone") {
         TrashContent(TrashUiState(), TrashActions())
     }

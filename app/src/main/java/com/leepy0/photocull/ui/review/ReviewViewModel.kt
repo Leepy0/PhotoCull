@@ -38,11 +38,12 @@ class ReviewViewModel(
     private val source: ReviewDataSource,
     initialTab: ReviewTab,
     private val handle: SavedStateHandle = SavedStateHandle(),
+    private val burstChoices: BurstChoices = BurstChoices(),
     private val sink: ReviewMessageSink = ReviewMessageSink {},
 ) : ViewModel() {
 
-    constructor(container: AppContainer, initialTab: ReviewTab, handle: SavedStateHandle, sink: ReviewMessageSink) :
-        this(ContainerReviewDataSource(container), initialTab, handle, sink)
+    constructor(container: AppContainer, initialTab: ReviewTab, handle: SavedStateHandle, events: ReviewEvents) :
+        this(ContainerReviewDataSource(container), initialTab, handle, events.burstChoices, events)
 
     private data class Lists(
         val blur: List<MediaCard>,
@@ -50,6 +51,7 @@ class ReviewViewModel(
         val videos: List<MediaCard>,
         val sensitivity: BlurSensitivity,
         val shortVideoMs: Long,
+        val libraryCount: Int,
     )
 
     private data class Controls(
@@ -58,6 +60,7 @@ class ReviewViewModel(
         val videoSelection: Set<Long>,
         val busy: Boolean,
         val processed: Set<ReviewTab>,
+        val burstMarks: Map<Long, Boolean> = emptyMap(),
     )
 
     private val tab = MutableStateFlow(
@@ -75,8 +78,10 @@ class ReviewViewModel(
     private val pendingRestore = mutableMapOf<ReviewTab, Set<Long>>()
 
     private val lists: Flow<Result<Lists>> = reload.flatMapLatest {
-        combine(source.blurCandidates(), source.groups(), source.videos(), source.settings()) { blur, groups, videos, settings ->
-            Result.success(Lists(blur, groups, videos, settings.blurSensitivity, settings.shortVideoMs))
+        combine(
+            source.blurCandidates(), source.groups(), source.videos(), source.settings(), source.libraryCount(),
+        ) { blur, groups, videos, settings, library ->
+            Result.success(Lists(blur, groups, videos, settings.blurSensitivity, settings.shortVideoMs, library))
         }.catch { e ->
             if (e is CancellationException) throw e
             emit(Result.failure(e))
@@ -85,6 +90,7 @@ class ReviewViewModel(
 
     private val controls: Flow<Controls> =
         combine(tab, blurSelection, videoSelection, busy, processed) { t, b, v, working, done -> Controls(t, b, v, working, done) }
+            .combine(burstChoices.marks) { c, marks -> c.copy(burstMarks = marks) }
 
     private val trash: Flow<TrashSummary> = source.trashSummary()
         .onStart { emit(TrashSummary()) }
@@ -112,6 +118,8 @@ class ReviewViewModel(
                     busy = c.busy,
                     processedTabs = c.processed,
                     trash = trashed,
+                    burstMarks = c.burstMarks,
+                    libraryCount = data.libraryCount,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ReviewUiState(tab = tab.value))
@@ -231,7 +239,7 @@ class ReviewViewModel(
     }
 
     /**
-     * 모든 그룹에서 베스트만 남기기: 삭제와 유지를 한 번에(실행 취소도 한 번에).
+     * 모든 그룹에서 베스트만 남기기(직접 고른 그룹은 고른 대로): 삭제와 유지를 한 번에(실행 취소도 한 번에).
      * 끝나면 그룹을 다시 묶어, 전체가 흐린 그룹에서 혼자 남은 베스트가 흐림 탭에 다시 나오게 한다.
      */
     fun keepBestOfAllGroups() {
