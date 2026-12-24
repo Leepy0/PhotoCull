@@ -45,6 +45,7 @@ fun ComposeContentTestRule.capture(
     setContent { ScreenshotFrame(dark, content) }
     waitForIdle()
     onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    UxProbe.run(this, name, dark)
 }
 
 @Composable
