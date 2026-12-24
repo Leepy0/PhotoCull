@@ -56,18 +56,24 @@ import com.leepy0.photocull.R
 import com.leepy0.photocull.data.review.ReviewCounts
 import com.leepy0.photocull.ui.LocalAppContainer
 import com.leepy0.photocull.ui.enhance.EnhanceScreen
+import com.leepy0.photocull.ui.home.HomePrimary
 import com.leepy0.photocull.ui.home.HomeScreen
 import com.leepy0.photocull.ui.importer.ImportScreen
+import com.leepy0.photocull.ui.library.LibraryScreen
 import com.leepy0.photocull.ui.onboarding.OnboardingScreen
 import com.leepy0.photocull.ui.review.GroupScreen
 import com.leepy0.photocull.ui.review.ReviewEvents
 import com.leepy0.photocull.ui.review.ReviewScreen
 import com.leepy0.photocull.ui.review.rememberReviewEvents
 import com.leepy0.photocull.ui.settings.SettingsScreen
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.trash.TrashScreen
 import com.leepy0.photocull.ui.update.UpdateSheetHost
 import com.leepy0.photocull.util.Permissions
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 
 private data class TopLevel(
     val route: Any,
@@ -90,6 +96,7 @@ private val topLevels = listOf(
  * - 시작 화면은 언제나 홈. 필수 권한이 없으면([startOnboarding]) 처음 한 번 시작(온보딩) 화면을 그 위에 올린다.
  * - 하단 탭을 오가도 각 탭의 상태(검토의 탭·선택·스크롤 포함)를 되살린다. 홈·알림이 특정 검토 탭을 열 때는
  *   [ReviewEvents.requestTab]으로 이미 있는 검토 화면의 탭만 바꾼다.
+ * - 가져오기에서 휴지통으로 갔으면(공간 부족) 휴지통에 [가져오기로 돌아가기]를 둔다.
  * - 화면을 여는 동작은 화면이 완전히 보일 때만(빠르게 두 번 눌러 두 번 이동하지 않게).
  */
 @Composable
@@ -108,6 +115,9 @@ fun AppNavHost(
     val reviewEvents = rememberReviewEvents()
     val activity = LocalActivity.current
 
+    // 공간을 비우러 가져오기에서 휴지통으로 온 상태. 다른 탭으로 가거나 홈으로 돌아가면 끝난다
+    var trashFromImport by rememberSaveable { mutableStateOf(false) }
+
     // 필수 권한이 없으면 홈 위에 시작 화면을 한 번 올린다(회전·재생성 때 다시 올리지 않음)
     var onboardingPushed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startOnboarding) {
@@ -124,7 +134,12 @@ fun AppNavHost(
         if (onOnboarding && destination != AppDestinations.UPDATE) return@LaunchedEffect
         when (destination) {
             AppDestinations.IMPORT -> navController.navigate(ImportRoute) { launchSingleTop = true }
-            AppDestinations.REVIEW -> navController.navigateTopLevel(ReviewRoute())
+            AppDestinations.REVIEW -> {
+                val tab = countsFlow.firstTabOrNull()
+                // 가져오기 화면을 보던 중 알림을 눌러도 홈 탭이 가져오기를 되살리지 않게
+                navController.closeFlowScreens()
+                navController.openReview(reviewEvents, tab)
+            }
             AppDestinations.UPDATE -> showUpdate = true
             AppDestinations.HOME -> navController.navigateTopLevel(HomeRoute)
         }
@@ -157,11 +172,14 @@ fun AppNavHost(
                 val selected = current?.isRoute(t.routeClass) == true
                 item(
                     selected = selected,
-                    onClick = { navController.navigateTopLevel(t.route) },
+                    onClick = {
+                        if (t.routeClass != TrashRoute::class) trashFromImport = false
+                        navController.navigateTopLevel(t.route)
+                    },
                     icon = {
                         val icon = if (selected) t.selectedIcon else t.icon
                         if (t.routeClass == ReviewRoute::class && counts.total > 0) {
-                            BadgedBox(badge = { Badge { Text(counts.total.toString()) } }) { Icon(icon, contentDescription = null) }
+                            BadgedBox(badge = { Badge(containerColor = LocalFillColors.current.error, contentColor = LocalFillColors.current.onFill) { Text(counts.total.toString()) } }) { Icon(icon, contentDescription = null) }
                         } else {
                             Icon(icon, contentDescription = null)
                         }
@@ -175,6 +193,7 @@ fun AppNavHost(
         NavHost(navController = navController, startDestination = HomeRoute) {
             composable<HomeRoute> {
                 val owner = LocalLifecycleOwner.current
+                LaunchedEffect(Unit) { trashFromImport = false }
                 HomeScreen(
                     onOpenImport = dropUnlessResumed { navController.navigate(ImportRoute) { launchSingleTop = true } },
                     onOpenReview = { tab ->
@@ -183,11 +202,21 @@ fun AppNavHost(
                     onOpenTrash = dropUnlessResumed { navController.navigateTopLevel(TrashRoute) },
                     onOpenUpdate = { showUpdate = true },
                     onOpenOnboarding = dropUnlessResumed { navController.navigate(OnboardingRoute()) { launchSingleTop = true } },
-                    onOpenEnhance = dropUnlessResumed { navController.navigate(EnhanceRoute) { launchSingleTop = true } },
+                    onOpenEnhance = dropUnlessResumed { navController.navigate(EnhanceRoute()) { launchSingleTop = true } },
                 )
             }
-            composable<EnhanceRoute> {
-                EnhanceScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+            composable<EnhanceRoute> { entry ->
+                EnhanceScreen(
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    initialPath = entry.toRoute<EnhanceRoute>().path,
+                )
+            }
+            composable<LibraryRoute> {
+                val owner = LocalLifecycleOwner.current
+                LibraryScreen(
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    onEnhance = { path -> whenResumed(owner) { navController.openEnhance(path) } },
+                )
             }
             composable<ReviewRoute> { entry ->
                 val owner = LocalLifecycleOwner.current
@@ -199,19 +228,36 @@ fun AppNavHost(
                     },
                     onOpenHome = dropUnlessResumed { navController.navigateTopLevel(HomeRoute) },
                     onOpenTrash = dropUnlessResumed { navController.navigateTopLevel(TrashRoute) },
+                    onOpenLibrary = dropUnlessResumed { navController.navigate(LibraryRoute) { launchSingleTop = true } },
+                    onEnhance = { path -> whenResumed(owner) { navController.openEnhance(path) } },
                 )
             }
             composable<GroupRoute> { entry ->
+                val owner = LocalLifecycleOwner.current
                 GroupScreen(
                     groupId = entry.toRoute<GroupRoute>().groupId,
                     // 뒤로 화살표를 두 번 눌러 검토 화면까지 닫히지 않게
                     onBack = dropUnlessResumed { navController.popBackStack() },
-                    // 정리를 마치면 닫는다(그사이 다른 화면으로 갔으면 그대로 둔다)
-                    onDone = { navController.popIfOnTop(entry) },
+                    // 정리를 마치면 다음 그룹으로, 없으면 닫는다(그사이 다른 화면으로 갔으면 그대로 둔다)
+                    onDone = { nextGroupId ->
+                        if (nextGroupId == null) navController.popIfOnTop(entry) else navController.replaceGroup(entry, nextGroupId)
+                    },
+                    onEnhance = { path -> whenResumed(owner) { navController.openEnhance(path) } },
                 )
             }
             composable<TrashRoute> {
-                TrashScreen(onOpenReview = dropUnlessResumed { navController.navigateTopLevel(ReviewRoute()) })
+                val backToImport = dropUnlessResumed {
+                    trashFromImport = false
+                    // 휴지통은 저장하지 않고 닫는다(저장하면 홈 탭이 휴지통을 되살린다)
+                    navController.navigate(ImportRoute) {
+                        popUpTo(navController.graph.findStartDestination().id)
+                        launchSingleTop = true
+                    }
+                }
+                TrashScreen(
+                    onOpenReview = dropUnlessResumed { navController.navigateTopLevel(ReviewRoute()) },
+                    onBackToImport = backToImport.takeIf { trashFromImport },
+                )
             }
             composable<SettingsRoute> {
                 SettingsScreen(
@@ -220,10 +266,20 @@ fun AppNavHost(
                 )
             }
             composable<ImportRoute> {
+                val owner = LocalLifecycleOwner.current
                 ImportScreen(
                     onBack = dropUnlessResumed { if (!navController.popBackStack()) navController.navigateTopLevel(HomeRoute) },
-                    onOpenReview = dropUnlessResumed { navController.leaveImportTo(ReviewRoute()) },
-                    onOpenTrash = dropUnlessResumed { navController.leaveImportTo(TrashRoute) },
+                    onOpenReview = { tab ->
+                        whenResumed(owner) {
+                            navController.closeFlowScreens()
+                            navController.openReview(reviewEvents, tab)
+                        }
+                    },
+                    onOpenTrash = dropUnlessResumed {
+                        trashFromImport = true
+                        navController.closeFlowScreens()
+                        navController.navigateTopLevel(TrashRoute)
+                    },
                 )
             }
             composable<OnboardingRoute> { entry ->
@@ -251,19 +307,36 @@ private fun NavHostController.navigateTopLevel(route: Any) {
     }
 }
 
-/** 가져오기 → 하단 탭: 가져오기 화면은 기록에 남기지 않고, 열 화면은 보던 상태가 있으면 되살린다 */
-private fun NavHostController.leaveImportTo(route: Any) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = false }
-        launchSingleTop = true
-        restoreState = true
+/**
+ * 맨 위의 흐름 화면(가져오기와 그 아래 그룹 등)을 닫아 하단 탭 화면까지 돌아간다. 가져오기에서 다른 탭으로 갈 때
+ * 이것부터 부르고 [navigateTopLevel]로 간다. popUpTo(saveState = false)로 한 번에 닫으면 홈 탭의 저장 기록이 남지 않아
+ * 다음에 홈 탭을 눌러도 그 탭이 되살아나 홈으로 갈 수 없다.
+ */
+private fun NavHostController.closeFlowScreens() {
+    while (currentDestination?.let { d -> topLevels.none { d.isRoute(it.routeClass) } } == true) {
+        if (!popBackStack()) return
     }
 }
 
-/** 특정 검토 탭 열기: 이미 있는 검토 화면(되살린 화면 포함)이 요청을 받아 탭만 바꾼다 */
-private fun NavHostController.openReview(events: ReviewEvents, tab: ReviewTab) {
+/** 특정 검토 탭 열기: 이미 있는 검토 화면(되살린 화면 포함)이 요청을 받아 탭만 바꾼다. [tab]이 null이면 보던 탭 그대로 */
+private fun NavHostController.openReview(events: ReviewEvents, tab: ReviewTab?) {
+    if (tab == null) return navigateTopLevel(ReviewRoute())
     events.requestTab(tab)
     navigateTopLevel(ReviewRoute(tab.name))
+}
+
+/** 정리할 것이 있는 첫 탭. 없거나 셀 수 없으면 null */
+private suspend fun Flow<ReviewCounts>.firstTabOrNull(): ReviewTab? =
+    catch { emit(ReviewCounts()) }.first().let(HomePrimary::firstReviewTab)
+
+private fun NavHostController.openEnhance(path: String) {
+    navigate(EnhanceRoute(path)) { launchSingleTop = true }
+}
+
+/** 끝낸 그룹 화면([entry])을 다음 그룹으로 바꾼다. 뒤로 가면 끝낸 그룹이 아니라 목록이 나온다 */
+private fun NavHostController.replaceGroup(entry: NavBackStackEntry, nextGroupId: Long) {
+    if (currentBackStackEntry?.id != entry.id) return
+    navigate(GroupRoute(nextGroupId)) { popUpTo(entry.destination.id) { inclusive = true } }
 }
 
 /** [entry]가 맨 위일 때만 닫는다(두 번 불려도 그 아래 화면까지 닫지 않게) */

@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.leepy0.photocull.R
 import com.leepy0.photocull.analysis.AnalysisStatus
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.LocalStatusColors
 import com.leepy0.photocull.ui.theme.Spacing
 import com.leepy0.photocull.ui.theme.ViewerColors
@@ -191,7 +192,7 @@ fun StatusBadge(
     val (container, content, icon) = when (kind) {
         BadgeKind.BEST -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Icons.Filled.Star)
         BadgeKind.BLUR -> Triple(status.warningContainer, status.onWarningContainer, Icons.Outlined.WarningAmber)
-        BadgeKind.MARKED -> Triple(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError, Icons.Filled.CheckCircle)
+        BadgeKind.MARKED -> Triple(LocalFillColors.current.error, LocalFillColors.current.onFill, Icons.Filled.CheckCircle)
         BadgeKind.NEUTRAL -> Triple(ViewerColors.scrim, ViewerColors.onScrim, null)
     }
     Surface(color = container, contentColor = content, shape = MaterialTheme.shapes.extraSmall, modifier = modifier) {
@@ -215,7 +216,7 @@ fun CompactBadge(kind: BadgeKind, description: String, modifier: Modifier = Modi
     val (container, content, icon) = when (kind) {
         BadgeKind.BEST -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Icons.Filled.Star)
         BadgeKind.BLUR -> Triple(status.warningContainer, status.onWarningContainer, Icons.Outlined.WarningAmber)
-        BadgeKind.MARKED -> Triple(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError, Icons.Filled.CheckCircle)
+        BadgeKind.MARKED -> Triple(LocalFillColors.current.error, LocalFillColors.current.onFill, Icons.Filled.CheckCircle)
         BadgeKind.NEUTRAL -> Triple(ViewerColors.scrim, ViewerColors.onScrim, Icons.Filled.Star)
     }
     Surface(

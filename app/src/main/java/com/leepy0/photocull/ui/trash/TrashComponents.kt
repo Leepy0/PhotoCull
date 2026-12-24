@@ -52,6 +52,7 @@ import com.leepy0.photocull.ui.review.BadgeKind
 import com.leepy0.photocull.ui.review.StatusBadge
 import com.leepy0.photocull.ui.review.bytesText
 import com.leepy0.photocull.ui.settings.phraseBreak
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.LocalStatusColors
 import com.leepy0.photocull.ui.theme.Spacing
 import com.leepy0.photocull.ui.theme.ViewerColors
@@ -70,7 +71,7 @@ internal fun TrashCell(
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.extraSmall
-    val selectedColor = MaterialTheme.colorScheme.primary
+    val selectedColor = LocalFillColors.current.primary
     val daysText = daysLeft?.let { daysLeftText(it) }
     val description = if (daysText != null) {
         stringResource(R.string.trash_open_item_days, stringResource(R.string.trash_open_item, card.fileName), daysText)
@@ -146,8 +147,8 @@ private fun SelectionCheck(name: String, selected: Boolean, onToggle: () -> Unit
             Icon(
                 Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(Spacing.iconMedium).background(MaterialTheme.colorScheme.onPrimary, CircleShape),
+                tint = LocalFillColors.current.primary,
+                modifier = Modifier.size(Spacing.iconMedium).background(LocalFillColors.current.onFill, CircleShape),
             )
         } else {
             Icon(

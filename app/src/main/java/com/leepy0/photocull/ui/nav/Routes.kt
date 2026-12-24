@@ -11,7 +11,11 @@ enum class ReviewTab { BLUR, BURST, VIDEO }
 @Serializable object TrashRoute
 @Serializable object SettingsRoute
 @Serializable object ImportRoute
-@Serializable object EnhanceRoute
+/** [path]: 바로 열 사진(뷰어의 [보정]). null이면 사진 고르기부터 */
+@Serializable data class EnhanceRoute(val path: String? = null)
+
+/** 가져온 사진 전체 보기 */
+@Serializable object LibraryRoute
 @Serializable data class GroupRoute(val groupId: Long)
 
 /** [firstRun]: 앱 시작 때 필수 권한이 없어 올린 시작 화면(뒤로 가면 앱을 닫는다) */

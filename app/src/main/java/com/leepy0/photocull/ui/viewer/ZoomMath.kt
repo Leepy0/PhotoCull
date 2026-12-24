@@ -1,6 +1,7 @@
 package com.leepy0.photocull.ui.viewer
 
 import androidx.compose.runtime.Immutable
+import com.leepy0.photocull.data.db.MediaType
 import com.leepy0.photocull.data.review.MediaCard
 import kotlin.math.abs
 import kotlin.math.max
@@ -122,6 +123,9 @@ internal fun MediaCard.originalMaxPx(): Float? {
     if (w <= 0 || h <= 0) return null
     return max(w, h).toFloat()
 }
+
+/** 사진 보정이 열 수 있는 사진(JPG만) */
+internal fun MediaCard.canEnhance(): Boolean = type == MediaType.PHOTO && isJpeg()
 
 internal fun MediaCard.isJpeg(): Boolean {
     val mime = mimeType.lowercase()

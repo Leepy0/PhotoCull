@@ -57,6 +57,11 @@ class ReviewRepository(
             short.sortedBy { it.durationMs ?: Long.MAX_VALUE } + rest
         }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
+    /** 가져온 사진·영상 전체(정리 여부와 상관없이, 휴지통 제외). 최근에 찍은 순 */
+    fun library(): Flow<List<MediaCard>> = mediaDao.observeLibrary().toCards()
+
+    fun libraryCount(): Flow<Int> = mediaDao.observeLibraryCount().distinctUntilChanged()
+
     fun trashed(): Flow<List<MediaCard>> = mediaDao.observeTrashed().toCards()
 
     /**

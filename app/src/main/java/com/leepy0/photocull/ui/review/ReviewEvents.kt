@@ -2,8 +2,10 @@ package com.leepy0.photocull.ui.review
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.leepy0.photocull.ui.nav.ReviewTab
@@ -27,9 +29,12 @@ data class PostedMessage(val seq: Long, val message: ReviewMessage)
  * - [undo]: 마지막으로 되돌릴 수 있는 작업. 사용자가 [실행 취소]/닫기를 누르거나 새 삭제·유지가 생길 때까지 남아,
  *   그룹 화면 ↔ 검토 화면을 오가도 지금 보이는 화면의 스낵바에 다시 나온다.
  * - [notice]: 실패 등 짧게 알리고 끝나는 결과. 보이는 동안 [undo]보다 먼저 나온다.
+ * - [burstChoices]: 그룹 화면에서 직접 바꾼 선택. 검토 화면의 한꺼번에 정리도 이 선택을 지킨다.
  * - [tabRequest]: 홈·알림에서 "연사 탭으로" 같은 요청. 이미 있는 검토 화면이 한 번 받아 탭만 바꾼다.
  */
-class ReviewEvents : ViewModel(), ReviewMessageSink {
+class ReviewEvents(savedState: SavedStateHandle = SavedStateHandle()) : ViewModel(), ReviewMessageSink {
+    val burstChoices = BurstChoices(savedState)
+
     private val seq = AtomicLong()
 
     private val _undo = MutableStateFlow<PostedMessage?>(null)
@@ -70,5 +75,5 @@ class ReviewEvents : ViewModel(), ReviewMessageSink {
 fun rememberReviewEvents(): ReviewEvents {
     val owner: ViewModelStoreOwner = (LocalActivity.current as? ViewModelStoreOwner)
         ?: checkNotNull(LocalViewModelStoreOwner.current) { "No ViewModelStoreOwner" }
-    return viewModel(viewModelStoreOwner = owner) { ReviewEvents() }
+    return viewModel(viewModelStoreOwner = owner) { ReviewEvents(createSavedStateHandle()) }
 }

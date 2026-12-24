@@ -38,6 +38,10 @@ class GroupScreenshotTest {
         GroupContent(content(selection = emptySet()), GroupActions())
     }
 
+    @Test fun groupWithMoreToGo() = compose.capture("group_next_phone") {
+        GroupContent(content().copy(otherGroups = 7), GroupActions())
+    }
+
     @Test fun groupMissing() = compose.capture("group_missing_phone") {
         GroupContent(GroupUiState.Missing, GroupActions())
     }

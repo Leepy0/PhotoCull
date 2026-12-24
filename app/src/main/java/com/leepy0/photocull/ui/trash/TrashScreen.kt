@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,8 +57,7 @@ import com.leepy0.photocull.ui.components.EmptyState
 import com.leepy0.photocull.ui.components.ErrorState
 import com.leepy0.photocull.ui.components.LoadingState
 import com.leepy0.photocull.ui.components.PrimaryActionButton
-import com.leepy0.photocull.ui.components.StatusKind
-import com.leepy0.photocull.ui.components.StatusLine
+import com.leepy0.photocull.ui.components.SecondaryButton
 import com.leepy0.photocull.ui.review.AdaptiveActionRow
 import com.leepy0.photocull.ui.review.bytesText
 import com.leepy0.photocull.ui.theme.Spacing
@@ -79,14 +79,16 @@ data class TrashActions(
     val onRetry: () -> Unit = {},
     /** 비었을 때 다음 행동. null이면 버튼을 숨긴다 */
     val onOpenReview: (() -> Unit)? = null,
+    /** 공간을 비우러 가져오기에서 왔을 때 돌아가기. null이면 버튼을 숨긴다 */
+    val onBackToImport: (() -> Unit)? = null,
 )
 
 /**
- * 휴지통. 주요 행동은 하단 하나: "선택한 n개 복원"(선택이 없으면 보관 안내).
- * 영구 삭제는 상단 메뉴(선택 영구 삭제 / 휴지통 비우기) → 확인 대화상자.
+ * 휴지통. 하단 행동은 하나: 선택이 있으면 "선택한 n개 복원", 없으면 "휴지통 비우기 · 용량"(확인 대화상자).
+ * 선택한 것만 영구 삭제하는 동작은 상단 메뉴에 둔다.
  */
 @Composable
-fun TrashScreen(onOpenReview: (() -> Unit)? = null) {
+fun TrashScreen(onOpenReview: (() -> Unit)? = null, onBackToImport: (() -> Unit)? = null) {
     val container = LocalAppContainer.current
     val vm: TrashViewModel = viewModel { TrashViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -115,6 +117,7 @@ fun TrashScreen(onOpenReview: (() -> Unit)? = null) {
             onDismissConfirm = vm::dismissConfirm,
             onRetry = vm::retry,
             onOpenReview = onOpenReview,
+            onBackToImport = onBackToImport,
         ),
     )
 }
@@ -177,8 +180,12 @@ fun TrashContent(
                         } else {
                             stringResource(R.string.trash_empty_body_forever)
                         },
-                        actionLabel = actions.onOpenReview?.let { stringResource(R.string.trash_empty_action) },
-                        onAction = actions.onOpenReview,
+                        actionLabel = when {
+                            actions.onBackToImport != null -> stringResource(R.string.trash_back_to_import)
+                            actions.onOpenReview != null -> stringResource(R.string.trash_empty_action)
+                            else -> null
+                        },
+                        onAction = actions.onBackToImport ?: actions.onOpenReview,
                     )
                 } else {
                     TrashGrid(state = state, actions = actions, onOpen = { viewerId = it })
@@ -218,6 +225,12 @@ fun TrashContent(
 @Composable
 private fun TrashGrid(state: TrashUiState, actions: TrashActions, onOpen: (Long) -> Unit) {
     Column(Modifier.fillMaxSize()) {
+        actions.onBackToImport?.let { back ->
+            SecondaryButton(
+                onClick = back,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m).heightIn(min = Spacing.touchTarget),
+            ) { Text(stringResource(R.string.trash_back_to_import)) }
+        }
         TrashHeader(state, actions.onToggleAll)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(Spacing.gridCellMin),
@@ -281,16 +294,25 @@ private fun TrashBottomBar(state: TrashUiState, actions: TrashActions) {
                 )
             }
         } else {
-            // 선택 전: 주요 버튼 자리에 보관 안내(같은 높이라 선택해도 화면이 흔들리지 않는다)
-            StatusLine(
-                kind = StatusKind.INFO,
-                text = if (state.retentionDays > 0) {
-                    stringResource(R.string.trash_info_retention, state.retentionDays)
-                } else {
-                    stringResource(R.string.trash_info_forever)
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.primaryButtonHeight),
-            )
+            // 선택 전: 비워야 폰 공간이 생기므로 바로 보이게 둔다. 되돌릴 수 없어 확인 대화상자를 거친다
+            val hint = if (state.retentionDays > 0) {
+                stringResource(R.string.trash_info_retention, state.retentionDays)
+            } else {
+                stringResource(R.string.trash_info_forever)
+            }
+            AdaptiveActionRow(hint = hint, showHintWhenNarrow = true) {
+                SecondaryButton(
+                    onClick = actions.onAskEmptyTrash,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.primaryButtonHeight),
+                ) {
+                    Text(
+                        if (state.busy) stringResource(R.string.trash_working) else stringResource(R.string.trash_empty_now, bytesText(state.totalBytes)),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }

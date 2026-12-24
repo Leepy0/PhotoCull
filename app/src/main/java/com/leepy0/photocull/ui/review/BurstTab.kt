@@ -82,7 +82,11 @@ internal fun BurstTab(
             )
         }
         items(state.groups, key = { it.id }) { group ->
-            GroupCardItem(group = group, onClick = { actions.onOpenGroup(group.id) })
+            GroupCardItem(
+                group = group,
+                customDeleteCount = if (group.isCustomized(state.burstMarks)) group.selectionWith(state.burstMarks).size else null,
+                onClick = { actions.onOpenGroup(group.id) },
+            )
         }
     }
 }
@@ -129,9 +133,9 @@ private fun BurstHeader(
     }
 }
 
-/** 그룹 카드 1개. 화면 낭독은 보이는 글자(종류·시각·용량·'전체가 흐림')를 모두 읽고, 누르면 '그룹 열기' */
+/** 그룹 카드 1개. 화면 낭독은 보이는 글자(종류·시각·용량·'전체가 흐림')를 모두 읽고, 누르면 '그룹 열기'. [customDeleteCount]: 직접 고른 그룹이면 지울 장수 */
 @Composable
-private fun GroupCardItem(group: GroupCard, onClick: () -> Unit) {
+private fun GroupCardItem(group: GroupCard, customDeleteCount: Int?, onClick: () -> Unit) {
     val title = groupTitle(group)
     val openLabel = stringResource(R.string.review_group_open)
     Surface(
@@ -169,6 +173,9 @@ private fun GroupCardItem(group: GroupCard, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
+                if (customDeleteCount != null) {
+                    StatusLine(StatusKind.INFO, stringResource(R.string.review_group_custom, customDeleteCount))
+                }
                 if (group.allBlurry) {
                     StatusLine(StatusKind.WARNING, stringResource(R.string.review_group_all_blurry))
                 }

@@ -92,6 +92,7 @@ fun PhotoCullTheme(
     val highlight = RippleConfiguration(rippleAlpha = RippleAlpha(0.10f, 0.10f, 0.10f, 0.10f))
     CompositionLocalProvider(
         LocalStatusColors provides if (dark) DarkStatusColors else LightStatusColors,
+        LocalFillColors provides if (dark) DarkFillColors else LightFillColors,
         LocalRippleConfiguration provides highlight,
     ) {
         MaterialTheme(

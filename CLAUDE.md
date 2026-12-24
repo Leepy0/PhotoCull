@@ -22,7 +22,7 @@
 - DI는 수동: `AppContainer`(앱 전역 객체). 화면에서는 `LocalAppContainer.current`, ViewModel은 `viewModel { XViewModel(container) }`.
 - 화면 = `XScreen`(ViewModel 연결) + `XContent`(상태와 콜백만 받는 stateless). 스크린샷 테스트는 `XContent`에 가짜 상태를 넣어 찍는다.
 - 화면 상태는 Loading / Empty / Error / Content 4상태를 모두 그린다(`ui/components/StateViews.kt`).
-- 색·간격·모양은 토큰만 쓴다: `MaterialTheme.colorScheme`, `LocalStatusColors`, `Spacing`, `MaterialTheme.shapes`, `MaterialTheme.typography`. 화면 코드에 `Color(0x..)`, `16.dp`, `14.sp` 하드코딩 금지(토큰 파일 제외).
+- 색·간격·모양은 토큰만 쓴다: `MaterialTheme.colorScheme`, `LocalStatusColors`, `LocalFillColors`(흰 글자를 얹는 버튼·배지 면), `Spacing`, `MaterialTheme.shapes`, `MaterialTheme.typography`. 화면 코드에 `Color(0x..)`, `16.dp`, `14.sp` 하드코딩 금지(토큰 파일 제외).
 - 간격은 4의 배수. 터치 타깃 48dp 이상. 주요 행동은 화면당 1개, 화면 하단(`BottomActionBar` + `PrimaryActionButton`).
 - 색만으로 의미를 전달하지 않는다(아이콘·텍스트 병기). 삭제 대상 = 오류 색 테두리 + 체크 아이콘.
 - 되돌릴 수 있는 동작(휴지통 이동)은 확인 없이 실행 + 스낵바 "실행 취소". 되돌릴 수 없는 동작(영구 삭제)만 확인 대화상자, 버튼은 동사("12개 영구 삭제" / "취소").

@@ -130,6 +130,18 @@ class ReviewRepositoryTest {
     }
 
     @Test
+    fun libraryHoldsEveryStoredPhotoNewestFirst() = runBlocking<Unit> {
+        val sharp = item("IMG_0001.JPG", sharpness = 900.0)
+        item("IMG_0001.CR3", primary = false)
+        val kept = item("IMG_0002.JPG", state = ReviewState.KEPT)
+        item("IMG_0003.JPG", state = ReviewState.TRASHED)
+        item("IMG_0004.JPG", status = ImportStatus.PENDING)
+        val video = item("MVI_0005.MP4", type = MediaType.VIDEO, durationMs = 9_000)
+        assertThat(repo.library().first().map { it.id }).containsExactly(video, kept, sharp).inOrder()
+        assertThat(repo.libraryCount().first()).isEqualTo(3)
+    }
+
+    @Test
     fun keptItemsCanBeReviewedAgainAndUndone() = runBlocking<Unit> {
         val kept = item("IMG_0001.JPG", sharpness = 50.0, state = ReviewState.KEPT)
         item("IMG_0002.JPG", sharpness = 50.0, state = ReviewState.TRASHED)

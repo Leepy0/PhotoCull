@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.Spacing
 
 /**
@@ -61,14 +62,10 @@ fun PrimaryActionButton(
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = Spacing.primaryButtonHeight),
         shape = RoundedCornerShape(12.dp),
-        colors = if (destructive) {
-            ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            )
-        } else {
-            ButtonDefaults.buttonColors()
-        },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (destructive) LocalFillColors.current.error else LocalFillColors.current.primary,
+            contentColor = LocalFillColors.current.onFill,
+        ),
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }

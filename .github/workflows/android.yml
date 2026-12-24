@@ -1,80 +1,40 @@
-# 테스트 → 빌드 → (조건이 맞으면) 정식 릴리스 vX.Y.Z
-#
-# 릴리스 조건(모두 만족):
-#   - 기본 브랜치(main)로 push 또는 수동 실행 — 다른 브랜치의 테스트 빌드가 정식 릴리스가 되지 않게
-#   - 서명 키 Secrets(PHOTOCULL_KEYSTORE_BASE64, PHOTOCULL_KEYSTORE_PASSWORD)가 있음 — 같은 키여야 설치된 앱이 업데이트됨
-#   - version.properties의 versionName에 해당하는 태그 vX.Y.Z가 아직 없음(같은 버전으로 다시 릴리스하지 않음)
-#   - 기존 최신 v* 태그보다 버전이 높음
-# 릴리스 자산: PhotoCull.apk, PhotoCull.apk.sha256, PhotoCull.json(앱이 읽는 매니페스트, scripts/release_manifest.py)
-#
-# Google Play(play 빌드, AAB):
-#   - 모든 실행에서 bundlePlayRelease로 AAB를 만들어 아티팩트로 올린다.
-#   - 정식 릴리스가 만들어지면 같은 버전을 Play 내부 테스트 트랙에 올린다. 키 파일 없이 Workload Identity 제휴로 인증한다
-#     (Google Cloud 프로젝트 photocull-play-upload, 이 저장소의 main 실행만 허용).
-#   - Play 업로드만 실패했으면 main에서 수동 실행하며 play_upload를 켜서 다시 올린다.
-#   - 수동 실행에서 aab_draft를 켜면 AAB를 비공개 초안 릴리스(play-aab-<sha>)에 붙인다(Play Console 첫 업로드용).
 name: Android
-
-on:
-  push:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-  workflow_dispatch:
-    inputs:
-      aab_draft:
-        description: 'AAB를 비공개 초안 릴리스에 붙이기(Play Console 첫 업로드용)'
-        type: boolean
-        default: false
-      play_upload:
-        description: '릴리스 없이 Play 내부 테스트에만 다시 올리기(main에서만)'
-        type: boolean
-        default: false
-
-permissions:
-  contents: read
-
-concurrency:
-  group: android-${{ github.ref }}
-  # 릴리스 업로드 도중 끊기지 않게 취소하지 않고 순서대로 실행한다.
-  cancel-in-progress: false
-
+on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
-
-      - name: Install Android SDK packages
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: SDK
         run: |
-          set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;36.1.0" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-      - name: Flow probe (temporary)
+      - name: Test
+        run: ./gradlew :app:testGithubDebugUnitTest -Proborazzi.test.record=true --console=plain
+      - name: Failures
+        if: always()
         run: |
-          set -uo pipefail
-          sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
-          ./gradlew --no-daemon --no-configuration-cache :app:testGithubDebugUnitTest --tests '*FlowProbe*' -Proborazzi.test.record=true --continue > /tmp/run.log 2>&1 || grep -vE '^\s*$' /tmp/run.log | tail -80
-          R=app/build/test-results/testGithubDebugUnitTest
-          grep -rhE '@@(FLOW|FACT|SHOTFAIL)' $R | sort -u || true
-          grep -rhA6 '<failure' $R || true
-          for f in app/build/outputs/roborazzi/flow_*.png; do
-            convert "$f" -resize '520x1200>' -quality 60 /tmp/s.jpg
-            echo "@@IMG $(basename "$f" .png) $(base64 -w0 /tmp/s.jpg)"
+          python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          n=0
+          for f in glob.glob('app/build/test-results/**/*.xml',recursive=True):
+              for t in E.parse(f).getroot().iter('testcase'):
+                  n+=1
+                  for x in t.findall('failure'): print('@@FAIL',t.get('classname'),t.get('name'),'\n'.join((x.text or '').split('\n')[:14]))
+          print('@@TOTAL',n)
+          P
+      - name: Images
+        if: always()
+        run: |
+          cd app/build/outputs/roborazzi || exit 0
+          for n in library_phone library_selected_phone_dark library_unfolded review_burst_custom_phone review_blur_library_land review_blur_phone review_nothing_imported_phone review_all_done_phone group_next_phone group_phone_large_font trash_phone trash_from_import_phone trash_empty_from_import_phone import_ready_phone viewer_photo_phone; do
+            [ -f $n.png ] || { echo "@@MISS $n"; continue; }
+            convert $n.png -resize 700x700 -quality 70 /tmp/i.jpg && echo "@@IMG $n $(base64 -w0 /tmp/i.jpg)"
           done
+          ls | tr '\n' ' '

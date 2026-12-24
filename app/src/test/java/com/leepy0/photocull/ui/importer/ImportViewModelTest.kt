@@ -136,17 +136,48 @@ class ImportViewModelTest {
     @Test fun moveModeChoice_survivesProcessDeath() = runTest(dispatcher) {
         val source = FakeImportFlowSource(card = card, import = ImportState.Ready(ImportFakes.summary()))
         val saved = SavedStateHandle()
-        val vm = ImportViewModel(source, saved)
+        val vm = ImportViewModel(source, MoveModeChoice(source, saved))
         backgroundScope.launch { vm.state.collect {} }
         vm.setMoveMode(false) // 기본은 '옮긴 뒤 삭제', 이번에는 '카드에 남기기'
 
         // 프로세스가 정리된 뒤 저장된 상태로 다시 만든다
         val restored = SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) })
-        val vm2 = ImportViewModel(source, restored)
+        val vm2 = ImportViewModel(source, MoveModeChoice(source, restored))
         backgroundScope.launch { vm2.state.collect {} }
         assertThat(vm2.state.value.moveMode).isFalse()
         vm2.start()
         assertThat(source.starts).containsExactly(false)
+    }
+
+    @Test fun moveModeChoice_survivesLeavingAndReturning() = runTest(dispatcher) {
+        val source = FakeImportFlowSource(card = card, import = ImportState.Ready(ImportFakes.summary()))
+        val choice = MoveModeChoice(source)
+        ImportViewModel(source, choice).setMoveMode(false)
+        val again = ImportViewModel(source, choice)
+        backgroundScope.launch { again.state.collect {} }
+        assertThat(again.state.value.moveMode).isFalse()
+    }
+
+    @Test fun moveModeChoice_resetsWhenCardIsRemovedUnlessImportWasInterrupted() = runTest(dispatcher) {
+        val source = FakeImportFlowSource(card = card, import = ImportState.Ready(ImportFakes.summary()))
+        val choice = MoveModeChoice(source)
+        choice.set(false)
+        source.importFlow.value = ImportState.Failed(ImportError.CardRemoved(3, 10))
+        source.cardFlow.value = CardState.NotConnected
+        source.cardFlow.value = card
+        assertThat(choice.moveMode.value).isFalse()
+
+        source.importFlow.value = ImportState.Idle
+        source.cardFlow.value = CardState.NotConnected
+        assertThat(choice.moveMode.value).isNull()
+    }
+
+    @Test fun moveModeChoice_doesNotCarryOverToAnotherCard() = runTest(dispatcher) {
+        val source = FakeImportFlowSource(card = card, import = ImportState.Ready(ImportFakes.summary()))
+        val choice = MoveModeChoice(source)
+        choice.set(false)
+        source.cardFlow.value = CardState.Ready(ImportFakes.volume.copy(id = "other"))
+        assertThat(choice.moveMode.value).isNull()
     }
 
     @Test fun destSettingsChangeWhileReady_rescans() = runTest(dispatcher) {

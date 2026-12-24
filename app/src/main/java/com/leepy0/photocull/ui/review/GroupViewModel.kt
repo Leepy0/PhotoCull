@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -24,21 +26,26 @@ import kotlinx.coroutines.launch
  * - 선택: 사용자가 손대기 전에는 늘 [GroupCard.defaultSelection](베스트와 이미 유지한 사진을 뺀 나머지)을 따른다
  *   (분석이 그룹에 사진을 더하거나 베스트가 바뀌어도 새 기준으로). 손댄 뒤에는 그 선택을 지금 멤버로 좁히고,
  *   지금 베스트는 언제나 뺀다(베스트는 남긴다).
+ * - 손댄 선택은 [BurstChoices]에 두어 화면을 나갔다 와도, 목록에서 한꺼번에 정리해도 지킨다.
  * - 삭제하면 선택하지 않은 사진은 '유지'로 함께 처리하고(한 번의 휴지통 이동 = 한 번에 실행 취소),
- *   결과는 [sink](검토 화면과 함께 쓰는 스낵바)로 알린 뒤 [finished]로 화면을 닫게 한다.
+ *   결과는 [sink](검토 화면과 함께 쓰는 스낵바)로 알린 뒤 [finished]로 다음 그룹을 열거나 화면을 닫게 한다.
  *   파일 작업과 결과 알림은 앱 범위에서 끝까지 하므로, 도중에 뒤로 가도 실행 취소 스낵바가 사라지지 않는다.
  */
 class GroupViewModel(
     private val source: ReviewDataSource,
     private val groupId: Long,
+    private val choices: BurstChoices = BurstChoices(),
     private val sink: ReviewMessageSink = ReviewMessageSink {},
 ) : ViewModel() {
 
-    constructor(container: AppContainer, groupId: Long, sink: ReviewMessageSink) :
-        this(ContainerReviewDataSource(container), groupId, sink)
+    constructor(container: AppContainer, groupId: Long, events: ReviewEvents) :
+        this(ContainerReviewDataSource(container), groupId, events.burstChoices, events)
 
-    /** null = 사용자가 아직 손대지 않음(기본 선택을 따름) */
-    private val userSelection = MutableStateFlow<Set<Long>?>(null)
+    /** 정리를 마친 결과. [nextGroupId]: 이어서 정리할 그룹(없으면 null) */
+    data class Finished(val message: ReviewMessage, val nextGroupId: Long?)
+
+    private data class Loaded(val group: GroupCard?, val otherGroups: Int)
+
     private val currentId = MutableStateFlow<Long?>(null)
     private val busy = MutableStateFlow(false)
 
@@ -48,24 +55,26 @@ class GroupViewModel(
     /** 삭제/유지를 끝내 그룹이 사라지는 중(사라짐을 '이미 정리됨'으로 보이지 않게) */
     private val done = MutableStateFlow(false)
 
-    private val _finished = Channel<ReviewMessage>(Channel.BUFFERED)
+    private val _finished = Channel<Finished>(Channel.BUFFERED)
 
-    /** 그룹 정리를 마침 → 화면은 뒤로 간다(결과 스낵바는 [sink]가 이미 받았다) */
-    val finished: Flow<ReviewMessage> = _finished.receiveAsFlow()
+    /** 그룹 정리를 마침 → 다음 그룹으로 가거나 뒤로 간다(결과 스낵바는 [sink]가 이미 받았다) */
+    val finished: Flow<Finished> = _finished.receiveAsFlow()
 
-    private val group: Flow<Result<GroupCard?>> = source.group(groupId)
-        .onEach { g -> if (g != null && pendingBest.value == g.bestId) pendingBest.value = null }
+    private val group: Flow<Result<Loaded>> = source.groups()
+        .map { list -> Loaded(list.firstOrNull { it.id == groupId }, list.count { it.id != groupId }) }
+        .distinctUntilChanged()
+        .onEach { (g, _) -> if (g != null && pendingBest.value == g.bestId) pendingBest.value = null }
         .map { Result.success(it) }
         .catch { e ->
             if (e is CancellationException) throw e
             emit(Result.failure(e))
         }
 
-    private val selectionInputs = combine(userSelection, pendingBest) { sel, best -> sel to best }
+    private val selectionInputs = combine(choices.marks, pendingBest) { marks, best -> marks to best }
 
     val state: StateFlow<GroupUiState> =
-        combine(group, selectionInputs, currentId, busy, done) { result, (sel, pinned), cur, working, isDone ->
-            val g = result.getOrElse { return@combine GroupUiState.Error }
+        combine(group, selectionInputs, currentId, busy, done) { result, (marks, pinned), cur, working, isDone ->
+            val (g, others) = result.getOrElse { return@combine GroupUiState.Error }
             when {
                 g == null && (isDone || working) -> GroupUiState.Loading
                 g == null -> GroupUiState.Missing
@@ -74,9 +83,10 @@ class GroupViewModel(
                     val memberIds = shown.members.mapTo(HashSet()) { it.id }
                     GroupUiState.Content(
                         group = shown,
-                        selection = effectiveSelection(shown, sel),
+                        selection = shown.selectionWith(marks),
                         currentId = cur?.takeIf { it in memberIds } ?: shown.bestId,
                         busy = working || isDone,
+                        otherGroups = others,
                     )
                 }
             }
@@ -97,7 +107,7 @@ class GroupViewModel(
     fun setMarked(id: Long, marked: Boolean) {
         val c = content ?: return
         if (id == c.group.bestId || c.group.members.none { it.id == id }) return
-        userSelection.value = if (marked) c.selection + id else c.selection - id
+        choices.set(c.group, if (marked) c.selection + id else c.selection - id)
     }
 
     /**
@@ -166,6 +176,7 @@ class GroupViewModel(
     private fun runWork(block: suspend () -> ReviewMessage) {
         if (done.value || !busy.compareAndSet(expect = false, update = true)) return
         source.workScope.launch {
+            val order = groupIds()
             val message = try {
                 block()
             } catch (e: CancellationException) {
@@ -175,21 +186,30 @@ class GroupViewModel(
                 ReviewMessage.ActionFailed
             }
             val success = message is ReviewMessage.Trashed || message is ReviewMessage.Kept
+            val next = if (success) nextGroup(order, groupIds()) else null
             if (success) done.value = true
             busy.value = false
             sink.post(message)
-            if (success) _finished.trySend(message)
+            if (success) _finished.trySend(Finished(message, next))
         }
+    }
+
+    private suspend fun groupIds(): List<Long> = try {
+        source.groups().first().map { it.id }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        emptyList() // 다음 그룹을 모르면 목록으로 돌아간다
+    }
+
+    /** 이 그룹 뒤에 남은 첫 그룹. 뒤에 없으면 앞에서 건너뛴 그룹 */
+    private fun nextGroup(before: List<Long>, remaining: List<Long>): Long? {
+        val index = before.indexOf(groupId)
+        val open = remaining.toSet() - groupId
+        return (before.drop(index + 1) + before.take(index.coerceAtLeast(0))).firstOrNull { it in open }
     }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-
-        /** 손대기 전 = 기본 선택. 손댄 뒤 = 그 선택 중 지금 멤버인 것만, 베스트 제외 */
-        fun effectiveSelection(g: GroupCard, user: Set<Long>?): Set<Long> {
-            if (user == null) return g.defaultSelection()
-            val members = g.members.mapTo(HashSet()) { it.id }
-            return user.filterTo(LinkedHashSet()) { it in members && it != g.bestId }
-        }
     }
 }

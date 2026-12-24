@@ -6,9 +6,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.core.content.ContextCompat
 import com.leepy0.photocull.enhance.SavedPhoto
 import com.leepy0.photocull.ui.viewer.ViewerOutlinedButton
+import java.io.File
 import androidx.compose.foundation.layout.widthIn
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -85,6 +87,7 @@ import com.leepy0.photocull.ui.components.ErrorState
 import com.leepy0.photocull.ui.components.IosTopBar
 import com.leepy0.photocull.ui.components.LoadingState
 import com.leepy0.photocull.ui.components.PrimaryActionButton
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.Spacing
 import com.leepy0.photocull.ui.theme.ViewerColors
 import kotlinx.coroutines.launch
@@ -101,9 +104,9 @@ data class EnhanceActions(
     val onSave: () -> Unit = {},
 )
 
-/** 사진 보정. 무엇을 하는 화면인지 먼저 보여주고, [사진 고르기]를 눌러 선택기를 연다. */
+/** 사진 보정. 무엇을 하는 화면인지 먼저 보여주고, [사진 고르기]를 눌러 선택기를 연다. [initialPath]가 있으면 그 사진을 바로 연다. */
 @Composable
-fun EnhanceScreen(onBack: () -> Unit) {
+fun EnhanceScreen(onBack: () -> Unit, initialPath: String? = null) {
     val container = LocalAppContainer.current
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -111,7 +114,7 @@ fun EnhanceScreen(onBack: () -> Unit) {
         val app = context.applicationContext
         EnhanceViewModel(container) { message ->
             ContextCompat.getMainExecutor(app).execute { Toast.makeText(app, message.text(app), Toast.LENGTH_LONG).show() }
-        }
+        }.also { created -> if (initialPath != null) created.open(Uri.fromFile(File(initialPath))) }
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) vm.open(uri) }
@@ -367,12 +370,12 @@ private fun PresetOption(
                 Icon(
                     Icons.Filled.CheckCircle,
                     contentDescription = null,
-                    tint = accent,
+                    tint = LocalFillColors.current.primary,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(Spacing.xs)
                         .size(Spacing.iconMedium)
-                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
+                        .background(LocalFillColors.current.onFill, CircleShape),
                 )
             }
         }
