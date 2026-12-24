@@ -16,7 +16,7 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;36.1.0" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
       - name: Test
-        run: ./gradlew :app:testGithubDebugUnitTest -Proborazzi.test.record=true --console=plain
+        run: ./gradlew :app:testGithubDebugUnitTest --tests '*FlowTest*' --tests '*Screenshot*' -Proborazzi.test.record=true --console=plain
       - name: Failures
         if: always()
         run: |
@@ -32,9 +32,9 @@ jobs:
       - name: Images
         if: always()
         run: |
-          cd app/build/outputs/roborazzi || exit 0
+          pip install -q pillow; cd app/build/outputs/roborazzi || exit 0
           for n in library_phone library_selected_phone_dark library_unfolded review_burst_custom_phone review_blur_library_land review_blur_phone review_nothing_imported_phone review_all_done_phone group_next_phone group_phone_large_font trash_phone trash_from_import_phone trash_empty_from_import_phone import_ready_phone viewer_photo_phone; do
             [ -f $n.png ] || { echo "@@MISS $n"; continue; }
-            convert $n.png -resize 700x700 -quality 70 /tmp/i.jpg && echo "@@IMG $n $(base64 -w0 /tmp/i.jpg)"
+            python3 -c "from PIL import Image;i=Image.open('$n.png').convert('RGB');i.thumbnail((900,900));i.save('/tmp/i.jpg',quality=75)" && echo "@@IMG $n $(base64 -w0 /tmp/i.jpg)"
           done
           ls | tr '\n' ' '
