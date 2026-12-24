@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.leepy0.photocull.R
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.Spacing
 
 @Composable
@@ -113,7 +115,13 @@ fun ErrorState(
         }
         if (onRetry != null) {
             Spacer(Modifier.height(Spacing.l))
-            Button(onClick = onRetry) { Text(retryLabel ?: stringResource(R.string.action_retry)) }
+            Button(
+                onClick = onRetry,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalFillColors.current.primary,
+                    contentColor = LocalFillColors.current.onFill,
+                ),
+            ) { Text(retryLabel ?: stringResource(R.string.action_retry)) }
         }
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.leepy0.photocull.R
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.Spacing
 import com.leepy0.photocull.ui.theme.ViewerColors
 import java.io.File
@@ -92,7 +93,7 @@ fun SelectableThumbnail(
     viewing: Boolean = false,
 ) {
     val shape = MaterialTheme.shapes.extraSmall
-    val selectedColor = MaterialTheme.colorScheme.error
+    val selectedColor = LocalFillColors.current.error
     val openLabel = stringResource(R.string.thumb_open)
     val markLabel = stringResource(R.string.thumb_mark, itemName)
     val viewingState = stringResource(R.string.thumb_viewing)
@@ -142,7 +143,7 @@ fun SelectableThumbnail(
                     Icons.Filled.CheckCircle,
                     contentDescription = null,
                     tint = selectedColor,
-                    modifier = Modifier.size(Spacing.iconMedium).background(MaterialTheme.colorScheme.onError, CircleShape),
+                    modifier = Modifier.size(Spacing.iconMedium).background(LocalFillColors.current.onFill, CircleShape),
                 )
             } else {
                 Icon(

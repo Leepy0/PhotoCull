@@ -64,6 +64,7 @@ import com.leepy0.photocull.ui.review.ReviewEvents
 import com.leepy0.photocull.ui.review.ReviewScreen
 import com.leepy0.photocull.ui.review.rememberReviewEvents
 import com.leepy0.photocull.ui.settings.SettingsScreen
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.trash.TrashScreen
 import com.leepy0.photocull.ui.update.UpdateSheetHost
 import com.leepy0.photocull.util.Permissions
@@ -161,7 +162,7 @@ fun AppNavHost(
                     icon = {
                         val icon = if (selected) t.selectedIcon else t.icon
                         if (t.routeClass == ReviewRoute::class && counts.total > 0) {
-                            BadgedBox(badge = { Badge { Text(counts.total.toString()) } }) { Icon(icon, contentDescription = null) }
+                            BadgedBox(badge = { Badge(containerColor = LocalFillColors.current.error, contentColor = LocalFillColors.current.onFill) { Text(counts.total.toString()) } }) { Icon(icon, contentDescription = null) }
                         } else {
                             Icon(icon, contentDescription = null)
                         }

@@ -85,6 +85,7 @@ import com.leepy0.photocull.ui.components.ErrorState
 import com.leepy0.photocull.ui.components.IosTopBar
 import com.leepy0.photocull.ui.components.LoadingState
 import com.leepy0.photocull.ui.components.PrimaryActionButton
+import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.theme.Spacing
 import com.leepy0.photocull.ui.theme.ViewerColors
 import kotlinx.coroutines.launch
@@ -367,12 +368,12 @@ private fun PresetOption(
                 Icon(
                     Icons.Filled.CheckCircle,
                     contentDescription = null,
-                    tint = accent,
+                    tint = LocalFillColors.current.primary,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(Spacing.xs)
                         .size(Spacing.iconMedium)
-                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
+                        .background(LocalFillColors.current.onFill, CircleShape),
                 )
             }
         }

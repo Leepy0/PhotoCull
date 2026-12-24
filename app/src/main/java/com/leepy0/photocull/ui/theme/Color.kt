@@ -12,10 +12,11 @@ import androidx.compose.ui.graphics.Color
 // iOS 색 계열. 그룹 배경 #F2F2F7 위에 흰 셀, 다크는 검정 위에 #1C1C1E 셀.
 // 밝은 테마의 강조·오류·상태·보조 글자색은 iOS 원색보다 어둡다: 흰 셀·회색 배경에서 글자 대비 4.5:1 이상.
 private val Blue = Color(0xFF005FCC)
-private val BlueDark = Color(0xFF0A84FF)
+// 어두운 테마의 강조·오류 글자색은 대화상자 면(#2C2C2E) 위에서도 4.5:1 이상. 흰 글자를 얹는 면은 아래 FillColors를 쓴다.
+private val BlueDark = Color(0xFF2E94FF)
 private val Red = Color(0xFFC9190F)
 private val SecondaryLabel = Color(0xFF5C5C63)
-private val RedDark = Color(0xFFFF453A)
+private val RedDark = Color(0xFFFF5E54)
 
 internal val LightColors = lightColorScheme(
     primary = Blue,
@@ -58,7 +59,7 @@ internal val LightColors = lightColorScheme(
 
 internal val DarkColors = darkColorScheme(
     primary = BlueDark,
-    onPrimary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF000000),
     primaryContainer = Color(0xFF0A3A73),
     onPrimaryContainer = Color(0xFFD6E8FF),
     secondary = Color(0x99EBEBF5),
@@ -70,7 +71,7 @@ internal val DarkColors = darkColorScheme(
     tertiaryContainer = Color(0xFF2C2C2E),
     onTertiaryContainer = Color(0xFFFFFFFF),
     error = RedDark,
-    onError = Color(0xFFFFFFFF),
+    onError = Color(0xFF000000),
     errorContainer = Color(0xFF5C1A16),
     onErrorContainer = Color(0xFFFFD9D6),
     background = Color(0xFF000000),
@@ -131,6 +132,23 @@ internal val DarkStatusColors = StatusColors(
 )
 
 val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
+
+/**
+ * 흰 글자·아이콘([onFill])을 얹는 면 색: 큰 버튼, 개수·삭제 배지, 선택 체크.
+ * 어두운 테마에서는 글자로 읽히는 밝은 강조색과 흰 글자를 받치는 어두운 면 색을 한 색으로 겸할 수 없어 따로 둔다.
+ */
+@Immutable
+data class FillColors(
+    val primary: Color,
+    val error: Color,
+    val onFill: Color,
+)
+
+internal val LightFillColors = FillColors(primary = Blue, error = Red, onFill = Color(0xFFFFFFFF))
+
+internal val DarkFillColors = FillColors(primary = Color(0xFF0071E3), error = Color(0xFFE0281E), onFill = Color(0xFFFFFFFF))
+
+val LocalFillColors = staticCompositionLocalOf { LightFillColors }
 
 /** 사진 뷰어는 테마와 상관없이 어두운 배경(사진 색 판단을 방해하지 않게) */
 object ViewerColors {
