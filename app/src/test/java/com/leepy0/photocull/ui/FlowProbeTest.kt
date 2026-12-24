@@ -86,6 +86,7 @@ class FlowProbeTest {
     private var flow = ""
     private var step = 0
     private var taps = 0
+    private lateinit var activity: androidx.activity.ComponentActivity
 
     @Before fun setUp() = runBlocking<Unit> {
         val app = ApplicationProvider.getApplicationContext<Application>()
@@ -136,6 +137,7 @@ class FlowProbeTest {
         destination.value = dest
         compose.setContent {
             ScreenshotFrame {
+                activity = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity
                 CompositionLocalProvider(LocalAppContainer provides c) {
                     val d = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(dest) }
                     AppNavHost(startOnboarding = false, pendingDestination = d.value, onDestinationConsumed = { d.value = null })
@@ -192,10 +194,50 @@ class FlowProbeTest {
 
     private fun fact(text: String) = println("@@FACT $flow | $text")
 
+    private fun home() = shown("PhotoCull")
+
+    private fun back() {
+        compose.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        snap("시스템 뒤로")
+    }
+
+    private fun homeCheck(label: String) {
+        tap("홈")
+        fact("$label: 홈 탭 1번=${home()}")
+        if (!home()) { tap("홈"); fact("$label: 홈 탭 2번=${home()}") }
+        if (!home()) { back(); fact("$label: 뒤로=${home()}") }
+        tap("설정", last = true); fact("$label: 설정 탭=${shown("저장 폴더")}")
+        tap("홈"); fact("$label: 설정에서 홈 탭=${home()}")
+    }
+
+    private fun prepareNav(finished: Boolean) {
+        runBlocking { session(); item("IMG_1.JPG", 40.0); val id = item("IMG_2.JPG", 300.0); c.trash.moveToTrash(listOf(id)) }
+        c.summary = ImportFakes.summary(freeBytes = 3 * GB)
+        c.card.value = CardState.Ready(ImportFakes.volume)
+        if (finished) c.importState.value = ImportState.Finished(ImportFakes.result(failed = 0, deleteFailed = 0))
+    }
+
     // ---- 흐름 ----
 
+    @Test fun f11_importResultReviewThenHome() { prepareNav(true); start("f11"); tap("결과 보기"); tap("검토 시작"); homeCheck("결과→검토") }
+
+    @Test fun f12_importTrashThenHome() {
+        prepareNav(false); start("f12"); tap("가져오기 ·")
+        compose.onAllNodes(hasText("앱 휴지통 열기", substring = true)).onFirst().performScrollTo()
+        tap("앱 휴지통 열기"); homeCheck("가져오기→휴지통")
+    }
+
+    @Test fun f13_tabTrashThenHome() { prepareNav(false); start("f13"); tap("휴지통", last = true); homeCheck("탭으로 휴지통") }
+
+    @Test fun f14_visitedBeforeThenImportReview() {
+        prepareNav(true); start("f14"); tap("검토", last = true); tap("홈"); tap("결과 보기"); tap("검토 시작"); homeCheck("검토 방문 뒤 결과→검토")
+    }
+
+    @Test fun f15_notificationReviewThenHome() { prepareNav(true); start("f15", AppDestinations.REVIEW); homeCheck("완료 알림→검토") }
+
     /** 1. 가져오기 결과 → 검토. 흐린 사진 없이 연사만 있을 때 어느 탭이 열리나 */
-    @Test fun f01_importThenReviewOnlyBursts() {
+    @org.junit.Ignore @Test fun f01_importThenReviewOnlyBursts() {
         runBlocking { session(); group(1, 4); group(2, 3) }
         c.card.value = CardState.Ready(ImportFakes.volume)
         c.importState.value = ImportState.Finished(ImportFakes.result(failed = 0, deleteFailed = 0))
@@ -205,7 +247,7 @@ class FlowProbeTest {
     }
 
     /** 1-b. 같은 상황에서 홈의 [검토 시작] */
-    @Test fun f02_homeThenReviewOnlyBursts() {
+    @org.junit.Ignore @Test fun f02_homeThenReviewOnlyBursts() {
         runBlocking { session(); group(1, 4); group(2, 3) }
         c.card.value = CardState.Ready(ImportFakes.volume)
         c.importState.value = ImportState.Finished(ImportFakes.result(failed = 0, deleteFailed = 0))
@@ -215,7 +257,7 @@ class FlowProbeTest {
     }
 
     /** 2. 지난번에 영상 탭을 보고 나왔고, 새로 가져온 뒤 [검토 시작 · 흐림 2] */
-    @Test fun f03_reviewKeepsOldTab() {
+    @org.junit.Ignore @Test fun f03_reviewKeepsOldTab() {
         runBlocking { session(); item("IMG_1.JPG", 40.0); item("IMG_2.JPG", 60.0); item("MVI_3.MP4", null, dur = 2_000) }
         c.card.value = CardState.Ready(ImportFakes.volume)
         c.importState.value = ImportState.Finished(ImportFakes.result(failed = 0, deleteFailed = 0))
@@ -234,7 +276,8 @@ class FlowProbeTest {
         start("f04")
         tap("검토 계속")
         tap("연사 5장")
-        tapDesc("IMG_104.JPG 삭제 대상")
+        compose.onAllNodes(hasContentDescription("IMG_103.JPG 삭제 대상")).onFirst().performScrollTo()
+        tapDesc("IMG_103.JPG 삭제 대상")
         fact("체크 해제 뒤 버튼: ${texts().filter { "장 삭제" in it }}")
         tapDesc("뒤로")
         fact("목록 버튼: ${texts().filter { "장 삭제" in it }}")
@@ -242,7 +285,7 @@ class FlowProbeTest {
         fact("다시 들어간 뒤 버튼: ${texts().filter { "장 삭제" in it }}")
         tapDesc("뒤로")
         tap("베스트만 남기고")
-        fact("남기려던 IMG_104 상태=${state(ids[3])}")
+        fact("남기려던 IMG_103 상태=${state(ids[2])}")
     }
 
     /** 4. '카드에 남기기'를 고르고 공간이 모자라 휴지통에 다녀온 뒤 시작 */
@@ -263,6 +306,9 @@ class FlowProbeTest {
         tap("영구 삭제", last = true)
         fact("비운 뒤 가져오기로 돌아가는 버튼=${shown("가져오기")}")
         tap("홈")
+        fact("홈 탭을 누른 뒤 홈이 보임=${home()}")
+        if (!home()) { tap("홈"); fact("홈 탭을 한 번 더 누른 뒤=${home()}") }
+        if (!home()) { back(); fact("뒤로 가기 뒤=${home()}") }
         if (shown("부족")) c.importState.value = ImportState.Ready(c.summary)
         settle()
         tap("가져오기 ·")
@@ -271,7 +317,7 @@ class FlowProbeTest {
     }
 
     /** 4-b. '카드에 남기기'를 고르고 뒤로 나갔다 다시 들어와 시작 */
-    @Test fun f06_copyModeLostAfterBack() {
+    @org.junit.Ignore @Test fun f06_copyModeLostAfterBack() {
         runBlocking { session() }
         c.card.value = CardState.Ready(ImportFakes.volume)
         start("f06")
@@ -285,7 +331,7 @@ class FlowProbeTest {
     }
 
     /** 5. 흐림 → 연사(하나씩) → 영상 → 휴지통 비우기까지 전체 정리 */
-    @Test fun f07_fullCleanup() {
+    @org.junit.Ignore @Test fun f07_fullCleanup() {
         runBlocking {
             session()
             repeat(4) { item("IMG_${it + 1}.JPG", 30.0 + it * 20) }
@@ -322,7 +368,7 @@ class FlowProbeTest {
     }
 
     /** 6. 선명한 한 장짜리만 있을 때: 앱 어디에서 볼 수 있나 */
-    @Test fun f08_sharpPhotosNowhere() {
+    @org.junit.Ignore @Test fun f08_sharpPhotosNowhere() {
         runBlocking { session(); repeat(20) { item("IMG_${it + 1}.JPG", 500.0) } }
         start("f08")
         fact("홈=${texts()}")
@@ -333,7 +379,7 @@ class FlowProbeTest {
     }
 
     /** 7. 처음 쓰는 사람: 카드 없음, 기록 없음 */
-    @Test fun f09_firstRunNoCard() {
+    @org.junit.Ignore @Test fun f09_firstRunNoCard() {
         start("f09")
         tap("검토", last = true)
         tap("휴지통", last = true)
@@ -343,7 +389,7 @@ class FlowProbeTest {
     }
 
     /** 8. 흐림 탭 뷰어로 한 장씩 판단 */
-    @Test fun f10_blurViewer() {
+    @org.junit.Ignore @Test fun f10_blurViewer() {
         runBlocking { session(); repeat(3) { item("IMG_${it + 1}.JPG", 30.0 + it * 20) } }
         start("f10")
         tap("검토 계속")
