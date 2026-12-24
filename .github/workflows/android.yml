@@ -32,8 +32,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  id-token: write # Google Cloud 키 없는 인증(OIDC)
+  contents: read
 
 concurrency:
   group: android-${{ github.ref }}
@@ -67,163 +66,15 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;36.1.0" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Decode signing key
-        id: signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.PHOTOCULL_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.PHOTOCULL_KEY_ALIAS }}
+      - name: Flow probe (temporary)
         run: |
-          set -euo pipefail
-          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ]; then
-            KEYSTORE="$RUNNER_TEMP/photocull.p12"
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 --decode > "$KEYSTORE"
-            if [ ! -s "$KEYSTORE" ]; then
-              echo "::error title=서명 키 오류::PHOTOCULL_KEYSTORE_BASE64를 디코딩할 수 없습니다. 키스토어 파일을 base64로 다시 인코딩해 등록하세요."
-              exit 1
-            fi
-            echo "keystore=$KEYSTORE" >> "$GITHUB_OUTPUT"
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            # 별칭은 선택. 비어 있으면 Gradle 기본값(photocull)을 쓰도록 아예 넘기지 않는다.
-            if [ -n "${KEY_ALIAS}" ]; then echo "PHOTOCULL_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"; fi
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=릴리스 건너뜀::서명 키 Secrets(PHOTOCULL_KEYSTORE_BASE64, PHOTOCULL_KEYSTORE_PASSWORD)가 없어 디버그 키로 빌드만 합니다. 정식 릴리스(자동 업데이트)를 만들려면 저장소 Settings → Secrets and variables → Actions에 두 값을 등록하세요."
-          fi
-
-      - name: Test and build
-        env:
-          PHOTOCULL_KEYSTORE: ${{ steps.signing.outputs.keystore }}
-          PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease -Proborazzi.test.record=true
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-reports
-          path: |
-            app/build/reports/tests/
-            app/build/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
-
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: app/build/outputs/roborazzi/*.png
-          retention-days: 7
-          if-no-files-found: ignore
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PhotoCull-${{ github.sha }}
-          path: app/build/outputs/apk/github/release/*.apk
-          retention-days: 14
-          if-no-files-found: error
-
-      - name: Upload AAB (Play)
-        uses: actions/upload-artifact@v4
-        with:
-          name: PhotoCull-play-${{ github.sha }}
-          path: app/build/outputs/bundle/playRelease/*.aab
-          retention-days: 14
-          if-no-files-found: error
-
-      - name: Attach AAB to draft release
-        if: github.event_name == 'workflow_dispatch' && inputs.aab_draft && steps.signing.outputs.available == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG="play-aab-${GITHUB_SHA::7}"
-          cp app/build/outputs/bundle/playRelease/app-play-release.aab "$RUNNER_TEMP/PhotoCull.aab"
-          # 초안은 저장소 관리자만 보인다. 태그도 게시 전까지 만들어지지 않는다.
-          gh release create "$TAG" "$RUNNER_TEMP/PhotoCull.aab" --draft --target "$GITHUB_SHA" \
-            --title "$TAG (Play 업로드용 AAB, 초안)" --notes "Play Console 첫 업로드용. 게시하지 말고 다 쓰면 지운다."
-
-      - name: Decide release
-        id: release
-        env:
-          SIGNED: ${{ steps.signing.outputs.available }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          set -euo pipefail
-          VERSION="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*//p' version.properties | tr -d '[:space:]')"
-          CODE="$(python3 scripts/release_manifest.py code "$VERSION")"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          publish=false
-          if [ "$SIGNED" != "true" ]; then
-            echo "서명 키가 없어 릴리스하지 않습니다."
-          elif [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
-            echo "::notice title=릴리스 건너뜀::정식 릴리스는 기본 브랜치($DEFAULT_BRANCH)에서만 만듭니다. 이 브랜치 빌드는 Actions 아티팩트로 받을 수 있습니다."
-          elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null 2>&1; then
-            echo "::notice title=릴리스 건너뜀::v$VERSION 태그가 이미 있습니다. 새 릴리스를 만들려면 version.properties의 versionName을 올리세요."
-          else
-            LATEST="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
-            if [ -n "$LATEST" ] && [ "$(python3 scripts/release_manifest.py code "${LATEST#v}")" -ge "$CODE" ]; then
-              echo "::warning title=릴리스 건너뜀::v$VERSION 이(가) 기존 최신 릴리스 $LATEST 보다 높지 않습니다. versionName을 올리세요."
-            else
-              publish=true
-            fi
-          fi
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare release assets
-        if: steps.release.outputs.publish == 'true'
-        env:
-          VERSION: ${{ steps.release.outputs.version }}
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/github/release/app-github-release.apk"
-          # 서명이 깨졌으면 여기서 실패한다. 인증서 지문을 로그에 남겨 키가 바뀌지 않았는지 확인할 수 있게 한다.
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/certs.txt"
-          grep -E 'Signer #1 certificate (DN|SHA-256)' "$RUNNER_TEMP/certs.txt" || true
-          python3 scripts/release_manifest.py prepare \
-            --apk "$APK" \
-            --version "$VERSION" \
-            --repo "$GITHUB_REPOSITORY" \
-            --dist dist \
-            --notes-out notes.md
-          ls -l dist
-
-      - name: Publish GitHub release
-        if: steps.release.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version }}
-        run: |
-          set -euo pipefail
-          gh release create "v$VERSION" dist/PhotoCull.apk dist/PhotoCull.apk.sha256 dist/PhotoCull.json \
-            --target "$GITHUB_SHA" \
-            --title "v$VERSION" \
-            --notes-file notes.md \
-            --latest
-          echo "### v$VERSION 릴리스 완료" >> "$GITHUB_STEP_SUMMARY"
-          cat notes.md >> "$GITHUB_STEP_SUMMARY"
-
-      # GitHub OIDC 토큰은 몇 분 만에 만료되므로 업로드 바로 앞에서 인증한다.
-      - name: Authenticate to Google Cloud
-        id: gcp
-        if: steps.release.outputs.publish == 'true' || (inputs.play_upload && github.ref == 'refs/heads/main' && steps.signing.outputs.available == 'true')
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: photocull-play-upload
-          workload_identity_provider: projects/240222269753/locations/global/workloadIdentityPools/github-actions/providers/photocull
-          service_account: photocull-uploader@photocull-play-upload.iam.gserviceaccount.com
-
-      # 정식 릴리스와 같은 버전을 Play 내부 테스트 트랙에 올린다. 앱이 아직 초안이면 vars.PLAY_RELEASE_STATUS=draft로 둔다.
-      - name: Upload to Google Play (internal)
-        if: steps.gcp.outcome == 'success'
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJson: ${{ steps.gcp.outputs.credentials_file_path }}
-          packageName: io.github.leepy0.photocull
-          releaseFiles: app/build/outputs/bundle/playRelease/app-play-release.aab
-          mappingFile: app/build/outputs/mapping/playRelease/mapping.txt
-          track: internal
-          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          set -uo pipefail
+          sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
+          ./gradlew --no-daemon --no-configuration-cache :app:testGithubDebugUnitTest --tests '*FlowProbe*' -Proborazzi.test.record=true --continue > /tmp/run.log 2>&1 || grep -vE '^\s*$' /tmp/run.log | tail -80
+          R=app/build/test-results/testGithubDebugUnitTest
+          grep -rhE '@@(FLOW|FACT|SHOTFAIL)' $R | sort -u || true
+          grep -rhA6 '<failure' $R || true
+          for f in app/build/outputs/roborazzi/flow_*.png; do
+            convert "$f" -resize '520x1200>' -quality 60 /tmp/s.jpg
+            echo "@@IMG $(basename "$f" .png) $(base64 -w0 /tmp/s.jpg)"
+          done
