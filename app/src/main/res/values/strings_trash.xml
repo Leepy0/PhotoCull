@@ -25,6 +25,8 @@
 
     <!-- 하단 -->
     <string name="trash_restore_selected">선택한 %1$d개 복원</string>
+    <string name="trash_empty_now">휴지통 비우기 · %1$s</string>
+    <string name="trash_back_to_import">가져오기로 돌아가기</string>
     <string name="trash_working">처리 중</string>
     <string name="trash_restore_hint">원래 폴더로 복원 · 갤러리에 다시 표시</string>
     <string name="trash_info_retention">삭제한 사진 %1$d일 보관 · 복원할 사진 선택</string>

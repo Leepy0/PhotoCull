@@ -21,13 +21,18 @@ import kotlinx.coroutines.flow.StateFlow
 interface ReviewDataSource {
     fun blurCandidates(): Flow<List<MediaCard>>
     fun groups(): Flow<List<GroupCard>>
-    fun group(groupId: Long): Flow<GroupCard?>
     fun videos(): Flow<List<MediaCard>>
     fun settings(): Flow<AppSettings>
     val analysis: StateFlow<AnalysisStatus>
 
     /** 휴지통을 비우면 생기는 공간 안내 */
     fun trashSummary(): Flow<TrashSummary> = flowOf(TrashSummary())
+
+    /** 가져온 사진·영상 전체(휴지통 제외), 최근에 찍은 순 */
+    fun library(): Flow<List<MediaCard>> = flowOf(emptyList())
+
+    /** 폰에 있는 가져온 사진·영상 수 */
+    fun libraryCount(): Flow<Int> = flowOf(0)
 
     /**
      * 파일 이동·상태 변경처럼 중간에 끊기면 안 되는 작업을 돌리는 범위(앱 프로세스 범위).
@@ -61,11 +66,12 @@ internal suspend fun ReviewDataSource.undo(message: ReviewMessage) {
 class ContainerReviewDataSource(private val container: AppContainer) : ReviewDataSource {
     override fun blurCandidates(): Flow<List<MediaCard>> = container.review.blurCandidates()
     override fun groups(): Flow<List<GroupCard>> = container.review.groups()
-    override fun group(groupId: Long): Flow<GroupCard?> = container.review.group(groupId)
     override fun videos(): Flow<List<MediaCard>> = container.review.videos()
     override fun settings(): Flow<AppSettings> = container.settings.settings
     override val analysis: StateFlow<AnalysisStatus> get() = container.analysis.status
     override fun trashSummary(): Flow<TrashSummary> = container.review.trashSummary()
+    override fun library(): Flow<List<MediaCard>> = container.review.library()
+    override fun libraryCount(): Flow<Int> = container.review.libraryCount()
     override val workScope: CoroutineScope get() = container.appScope
 
     override suspend fun setBlurSensitivity(value: BlurSensitivity) = container.settings.setBlurSensitivity(value)

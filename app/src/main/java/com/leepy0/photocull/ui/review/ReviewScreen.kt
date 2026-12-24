@@ -8,6 +8,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.leepy0.photocull.ui.theme.Spacing
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.BurstMode
 import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,6 +77,10 @@ data class ReviewActions(
     val onOpenGroup: (Long) -> Unit = {},
     val onOpenHome: () -> Unit = {},
     val onOpenTrash: () -> Unit = {},
+    /** 가져온 사진 전체 보기 */
+    val onOpenLibrary: () -> Unit = {},
+    /** 보던 사진을 보정 화면으로(파일 경로) */
+    val onEnhance: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -83,7 +91,14 @@ data class ReviewActions(
  * 휴지통 이동은 확인 없이 하고 스낵바 [실행 취소]로 되돌린다(그룹 화면과 같은 결과 통로 [ReviewEvents]).
  */
 @Composable
-fun ReviewScreen(initialTab: ReviewTab, onOpenGroup: (Long) -> Unit, onOpenHome: () -> Unit, onOpenTrash: () -> Unit) {
+fun ReviewScreen(
+    initialTab: ReviewTab,
+    onOpenGroup: (Long) -> Unit,
+    onOpenHome: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onEnhance: (String) -> Unit,
+) {
     val container = LocalAppContainer.current
     val events = rememberReviewEvents()
     val vm: ReviewViewModel = viewModel { ReviewViewModel(container, initialTab, createSavedStateHandle(), events) }
@@ -111,6 +126,8 @@ fun ReviewScreen(initialTab: ReviewTab, onOpenGroup: (Long) -> Unit, onOpenHome:
             onOpenGroup = onOpenGroup,
             onOpenHome = onOpenHome,
             onOpenTrash = onOpenTrash,
+            onOpenLibrary = onOpenLibrary,
+            onEnhance = onEnhance,
             onRetry = vm::retry,
         ),
     )
@@ -142,8 +159,20 @@ fun ReviewContent(
         topBar = {
             Column(if (compactHeight) Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets) else Modifier) {
                 // 사진이 먼저 보이게 큰 제목 대신 낮은 제목 줄
-                if (!compactHeight) IosTopBar(title = { Text(stringResource(R.string.review_title)) }, height = Spacing.touchTarget)
-                ReviewTabs(state, actions.onSelectTab)
+                val library: @Composable () -> Unit = {
+                    if (state.phase == LoadPhase.READY && state.libraryCount > 0) {
+                        TextButton(onClick = actions.onOpenLibrary) { Text(stringResource(R.string.review_open_library)) }
+                    }
+                }
+                if (compactHeight) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ReviewTabs(state, actions.onSelectTab, Modifier.weight(1f))
+                        library()
+                    }
+                } else {
+                    IosTopBar(title = { Text(stringResource(R.string.review_title)) }, height = Spacing.touchTarget, actions = { library() })
+                    ReviewTabs(state, actions.onSelectTab)
+                }
                 // 탭이 비어 있으면 빈 화면이 분석 진행을 보여주므로 여기서는 한 번만
                 if (state.phase == LoadPhase.READY && !state.isTabEmpty(state.tab)) AnalysisBanner(state.analysis)
             }
@@ -217,6 +246,7 @@ fun ReviewContent(
                 }
             },
             onPageChanged = { viewerId = it.id },
+            onEnhance = { card -> actions.onEnhance(card.path) },
             bottomBar = { card ->
                 val marked = card.id in selection
                 val navigation = LocalViewerNavigation.current
@@ -234,11 +264,11 @@ fun ReviewContent(
 }
 
 @Composable
-private fun ReviewTabs(state: ReviewUiState, onSelect: (ReviewTab) -> Unit) {
+private fun ReviewTabs(state: ReviewUiState, onSelect: (ReviewTab) -> Unit, modifier: Modifier = Modifier) {
     // iOS segmented control
     val tabs = ReviewTab.entries
     val largeFont = isLargeFont()
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs)) {
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs)) {
         tabs.forEachIndexed { index, t ->
             SegmentedButton(
                 selected = t == state.tab,
@@ -295,8 +325,16 @@ private fun ReviewBottomBar(state: ReviewUiState, actions: ReviewActions) {
             when {
                 !plan.isEmpty -> BottomActionBar {
                     delete(
-                        stringResource(R.string.review_burst_hint),
-                        stringResource(R.string.review_burst_best_only, plan.deleteIds.size, bytesText(plan.deleteBytes)),
+                        if (plan.customGroupCount > 0) {
+                            stringResource(R.string.review_burst_custom_hint, plan.customGroupCount)
+                        } else {
+                            stringResource(R.string.review_burst_hint)
+                        },
+                        stringResource(
+                            if (plan.customGroupCount > 0) R.string.review_burst_custom else R.string.review_burst_best_only,
+                            plan.deleteIds.size,
+                            bytesText(plan.deleteBytes),
+                        ),
                         actions.onKeepBestAll,
                     )
                 }
@@ -307,8 +345,13 @@ private fun ReviewBottomBar(state: ReviewUiState, actions: ReviewActions) {
             val selected = state.selection(tab).size
             when {
                 selected > 0 -> BottomActionBar {
+                    val rest = remaining - selected
                     delete(
-                        stringResource(R.string.review_hint_delete),
+                        when {
+                            rest <= 0 -> stringResource(R.string.review_hint_delete)
+                            unit == CountUnit.VIDEO -> stringResource(R.string.review_hint_delete_rest_videos, rest)
+                            else -> stringResource(R.string.review_hint_delete_rest_photos, rest)
+                        },
                         deleteLabel(selected, state.selectedBytes(tab), unit),
                     ) { actions.onDelete(tab) }
                 }
@@ -340,10 +383,18 @@ private fun TabEmpty(tab: ReviewTab, state: ReviewUiState, actions: ReviewAction
             actionLabel = stringResource(R.string.review_open_trash),
             onAction = actions.onOpenTrash,
         )
-        state.allDone -> EmptyState(
+        state.allDone && state.libraryCount > 0 -> EmptyState(
             icon = Icons.Outlined.TaskAlt,
             title = stringResource(R.string.review_all_done_title),
             body = stringResource(R.string.review_all_done_body),
+            actionLabel = stringResource(R.string.review_open_library_count, state.libraryCount),
+            onAction = actions.onOpenLibrary,
+        )
+        // 아직 가져온 것이 없으면 '정리 완료'가 아니다
+        state.allDone -> EmptyState(
+            icon = Icons.Outlined.PhotoLibrary,
+            title = stringResource(R.string.review_nothing_imported_title),
+            body = stringResource(R.string.review_nothing_imported_body),
             actionLabel = stringResource(R.string.review_go_home),
             onAction = actions.onOpenHome,
         )

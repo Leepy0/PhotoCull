@@ -47,6 +47,10 @@ object Format {
     fun dateTime(epochMs: Long): String =
         DateTimeFormatter.ofPattern("yyyy. M. d. HH:mm").withZone(zone).format(Instant.ofEpochMilli(epochMs))
 
+    /** 2026. 10. 11. */
+    fun date(epochMs: Long): String =
+        DateTimeFormatter.ofPattern("yyyy. M. d.").withZone(zone).format(Instant.ofEpochMilli(epochMs))
+
     /** 10월 11일 */
     fun monthDay(epochMs: Long): String =
         DateTimeFormatter.ofPattern("M월 d일").withZone(zone).format(Instant.ofEpochMilli(epochMs))

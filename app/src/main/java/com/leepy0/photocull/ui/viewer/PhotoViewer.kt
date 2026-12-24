@@ -14,6 +14,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +56,7 @@ import kotlinx.coroutines.launch
  * - 하단에 [‹ 이전] [다음 ›] 버튼(48dp): 100%로 확대된 사진은 좌우로 밀면 사진 안에서 움직이므로 버튼으로 넘긴다
  * [bottomBar]는 현재 보이는 항목을 받아 하단 행동(삭제 표시, 복원 등)을 그린다. 그 안에서
  * [LocalViewerNavigation]으로 다음 항목으로 넘길 수 있다(예: 삭제 대상으로 표시한 뒤 다음 사진).
+ * [onEnhance]를 주면 JPG 사진에 [이 사진 보정] 버튼을 두고, 누르면 그 사진을 넘긴다.
  * [fullScreenWindow]가 true면 별도 창으로 띄워 하단 탭·상태 표시줄까지 덮는다(뒤로 가기로 닫힘).
  */
 @Composable
@@ -67,6 +69,7 @@ fun PhotoViewer(
     onPageChanged: (MediaCard) -> Unit = {},
     overlay: @Composable BoxScope.(MediaCard) -> Unit = {},
     bottomBar: @Composable (MediaCard) -> Unit = {},
+    onEnhance: ((MediaCard) -> Unit)? = null,
     fullScreenWindow: Boolean = true,
 ) {
     if (fullScreenWindow) {
@@ -79,11 +82,11 @@ fun PhotoViewer(
             ),
         ) {
             FullScreenDialogWindow()
-            PhotoViewerContent(items, initialIndex, onDismiss, modifier, startAtFocus, onPageChanged, overlay, bottomBar)
+            PhotoViewerContent(items, initialIndex, onDismiss, modifier, startAtFocus, onPageChanged, overlay, bottomBar, onEnhance)
         }
     } else {
         BackHandler(onBack = onDismiss)
-        PhotoViewerContent(items, initialIndex, onDismiss, modifier, startAtFocus, onPageChanged, overlay, bottomBar)
+        PhotoViewerContent(items, initialIndex, onDismiss, modifier, startAtFocus, onPageChanged, overlay, bottomBar, onEnhance)
     }
 }
 
@@ -151,6 +154,7 @@ internal fun PhotoViewerContent(
     onPageChanged: (MediaCard) -> Unit = {},
     overlay: @Composable BoxScope.(MediaCard) -> Unit = {},
     bottomBar: @Composable (MediaCard) -> Unit = {},
+    onEnhance: ((MediaCard) -> Unit)? = null,
 ) {
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)
@@ -259,6 +263,13 @@ internal fun PhotoViewerContent(
             ViewerBottomArea {
                 if (current.type == MediaType.VIDEO) {
                     controllers.videos[current.id]?.let { VideoControls(it, fallbackDurationMs = current.durationMs) }
+                }
+                if (onEnhance != null && current.canEnhance()) {
+                    ViewerOutlinedButton(
+                        text = stringResource(R.string.viewer_enhance_photo),
+                        icon = Icons.Outlined.AutoFixHigh,
+                        onClick = { onEnhance(current) },
+                    )
                 }
                 CompositionLocalProvider(LocalViewerNavigation provides navigation) {
                     if (items.size > 1) {

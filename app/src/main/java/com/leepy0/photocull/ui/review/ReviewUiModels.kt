@@ -92,34 +92,41 @@ sealed interface ReviewMessage {
  * 모든 그룹에서 베스트만 남기기: 한 번의 휴지통 이동으로 처리해 실행 취소도 한 번에.
  * 전체가 흐린 그룹([GroupCard.allBlurry])은 베스트도 흐리므로 '남기기'로 확정하지 않고 검토 대기로 둔다
  * (그룹을 다시 묶으면 혼자 남은 베스트가 흐림 탭에 다시 나온다). [blurryGroupCount]는 그런 그룹 수.
+ * 사용자가 그룹 화면에서 직접 바꾼 그룹([customGroupCount])은 그 선택대로 지우고 나머지는 유지한다.
  */
 data class BurstPlan(
     val deleteIds: List<Long>,
     val keepIds: List<Long>,
     val deleteBytes: Long,
     val blurryGroupCount: Int = 0,
+    val customGroupCount: Int = 0,
 ) {
     val isEmpty: Boolean get() = deleteIds.isEmpty()
 
     companion object {
-        fun of(groups: List<GroupCard>): BurstPlan {
+        fun of(groups: List<GroupCard>, marks: Map<Long, Boolean> = emptyMap()): BurstPlan {
             val delete = LinkedHashSet<Long>()
             val keep = LinkedHashSet<Long>()
             var bytes = 0L
             var blurry = 0
+            var custom = 0
             for (g in groups) {
-                val selection = g.defaultSelection()
-                if (g.allBlurry) blurry++
+                val selection = g.selectionWith(marks)
+                val customized = g.isCustomized(marks)
+                // 직접 고른 그룹의 남길 사진은 사용자가 정한 것이라 전체가 흐려도 유지로 확정한다
+                val recheck = g.allBlurry && !customized
+                if (customized) custom++
+                if (recheck) blurry++
                 for (m in g.members) {
                     if (m.id in selection) {
                         if (delete.add(m.id)) bytes += m.bytes
-                    } else if (m.reviewState == ReviewState.PENDING && !g.allBlurry) {
+                    } else if (m.reviewState == ReviewState.PENDING && !recheck) {
                         keep.add(m.id)
                     }
                 }
             }
             keep.removeAll(delete)
-            return BurstPlan(delete.toList(), keep.toList(), bytes, blurry)
+            return BurstPlan(delete.toList(), keep.toList(), bytes, blurry, custom)
         }
     }
 }
@@ -141,6 +148,10 @@ data class ReviewUiState(
     /** 이번에 이미 삭제·유지를 한 탭("남은 n장"이라고 부를 수 있는 탭) */
     val processedTabs: Set<ReviewTab> = emptySet(),
     val trash: TrashSummary = TrashSummary(),
+    /** 그룹 화면에서 직접 바꾼 선택([BurstChoices.marks]) */
+    val burstMarks: Map<Long, Boolean> = emptyMap(),
+    /** 폰에 있는 가져온 사진·영상 수(정리를 마친 것 포함) */
+    val libraryCount: Int = 0,
 ) {
     val shortVideos: List<MediaCard> get() = videos.filter { ReviewRepository.isShortVideo(it, shortVideoMs) }
     val otherVideos: List<MediaCard> get() = videos.filterNot { ReviewRepository.isShortVideo(it, shortVideoMs) }
@@ -148,7 +159,7 @@ data class ReviewUiState(
     /** 그룹 안에서 아직 판단 전인 사진 수 */
     val burstPendingCount: Int get() = groups.sumOf { g -> g.members.count { it.reviewState == ReviewState.PENDING } }
 
-    val burstPlan: BurstPlan get() = BurstPlan.of(groups)
+    val burstPlan: BurstPlan get() = BurstPlan.of(groups, burstMarks)
 
     val allDone: Boolean get() = blur.isEmpty() && groups.isEmpty() && videos.isEmpty()
 
@@ -209,9 +220,13 @@ sealed interface GroupUiState {
         val selection: Set<Long>,
         val currentId: Long,
         val busy: Boolean = false,
+        /** 이 그룹 말고 아직 정리할 그룹 수. 정리를 마치면 그중 다음 그룹으로 간다 */
+        val otherGroups: Int = 0,
     ) : GroupUiState {
         val current: MediaCard get() = group.members.firstOrNull { it.id == currentId } ?: group.best
         val currentIndex: Int get() = group.members.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
+        val previousId: Long? get() = group.members.getOrNull(currentIndex - 1)?.id
+        val nextId: Long? get() = group.members.getOrNull(currentIndex + 1)?.id
         val selectedBytes: Long get() = group.members.sumOf { if (it.id in selection) it.bytes else 0L }
         val selectedCount: Int get() = group.members.count { it.id in selection }
 

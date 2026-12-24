@@ -344,4 +344,38 @@ class ReviewViewModelTest {
         assertThat(h.state.analysis.running).isTrue()
         assertThat(h.state.analysis.done).isEqualTo(12)
     }
+
+    @Test fun bulkCleanupHonoursChoicesMadeInTheGroupScreen() = runTest(dispatcher) {
+        val source = FakeReviewDataSource(workScope = CoroutineScope(SupervisorJob() + dispatcher))
+        val choices = BurstChoices()
+        val vm = ReviewViewModel(source, ReviewTab.BURST, SavedStateHandle(), choices)
+        backgroundScope.launch { vm.state.collect {} }
+        // 그룹 화면에서 203을 남기기로 했다(베스트는 202)
+        choices.set(FakeData.groups.first { it.id == 200L }, setOf(201L))
+        assertThat(vm.state.value.burstPlan.customGroupCount).isEqualTo(1)
+
+        vm.keepBestOfAllGroups()
+        advanceUntilIdle()
+        val (deleted, kept) = source.trashCalls.single()
+        assertThat(deleted).contains(201L)
+        assertThat(deleted).doesNotContain(203L)
+        assertThat(kept).containsAtLeast(202L, 203L)
+    }
+
+    @Test fun burstChoicesSurviveProcessDeath() {
+        val saved = SavedStateHandle()
+        val group = FakeData.groups.first { it.id == 200L }
+        BurstChoices(saved).set(group, setOf(201L))
+        val restored = BurstChoices(SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) }))
+        assertThat(group.selectionWith(restored.marks.value)).containsExactly(201L)
+        assertThat(FakeData.groups.first().isCustomized(restored.marks.value)).isFalse()
+    }
+
+    @Test fun customizedBlurryGroupIsSettledAsChosen() {
+        val g = group(10, listOf(11L, 12L, 13L), bestId = 12, allBlurry = true)
+        val plan = BurstPlan.of(listOf(g), mapOf(11L to true, 12L to false, 13L to false))
+        assertThat(plan.deleteIds).containsExactly(11L)
+        assertThat(plan.keepIds).containsExactly(12L, 13L)
+        assertThat(plan.blurryGroupCount).isEqualTo(0)
+    }
 }

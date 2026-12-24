@@ -1,6 +1,8 @@
 package com.leepy0.photocull.ui.importer
 
 import com.leepy0.photocull.ui.components.SecondaryButton
+import com.leepy0.photocull.ui.home.HomePrimary
+import com.leepy0.photocull.ui.nav.ReviewTab
 import androidx.compose.material3.SnackbarDuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -39,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import com.leepy0.photocull.R
@@ -81,9 +82,10 @@ data class ImportActions(
  * 카드 확인 → 요약(공간·카드 원본 선택) → 진행(나가도 계속) → 결과(실패 사유, 꺼내기 안내) → [검토 시작].
  */
 @Composable
-fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit, onOpenTrash: () -> Unit) {
+fun ImportScreen(onBack: () -> Unit, onOpenReview: (ReviewTab?) -> Unit, onOpenTrash: () -> Unit) {
     val container = LocalAppContainer.current
-    val vm: ImportViewModel = viewModel { ImportViewModel(container, createSavedStateHandle()) }
+    val moveModeChoice = rememberMoveModeChoice()
+    val vm: ImportViewModel = viewModel { ImportViewModel(container, moveModeChoice) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -115,6 +117,9 @@ fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit, onOpenTrash: () -
     }
     BackHandler(enabled = state.import is ImportState.Finished || state.import is ImportState.Failed, onBack = leave)
 
+    // 정리할 것이 있는 첫 탭을 연다(홈의 [검토 시작]과 같게). 아직 분석 중이라 모르면 보던 탭
+    val openReview: () -> Unit = { onOpenReview(state.counts?.let(HomePrimary::firstReviewTab)) }
+
     ImportContent(
         state = state,
         showNotificationHint = !notificationsOk,
@@ -137,9 +142,9 @@ fun ImportScreen(onBack: () -> Unit, onOpenReview: () -> Unit, onOpenTrash: () -
             onOpenStorageSettings = { if (!context.openStorageSettings()) showSettingsError() },
             onStartReview = {
                 vm.dismissResult()
-                onOpenReview()
+                openReview()
             },
-            onOpenReview = onOpenReview,
+            onOpenReview = openReview,
             onOpenTrash = onOpenTrash,
         ),
     )
@@ -257,7 +262,11 @@ private fun ImportBottomBar(
                     )
                 }
                 else -> ActionBar(
-                    hint = if (showNotificationHint) stringResource(R.string.import_notification_hint) else null,
+                    // 시작하면 카드 원본이 어떻게 되는지 버튼 옆에서 다시 알린다
+                    hint = listOfNotNull(
+                        stringResource(if (state.moveMode) R.string.import_start_hint_move else R.string.import_start_hint_copy),
+                        if (showNotificationHint) stringResource(R.string.import_notification_hint) else null,
+                    ).joinToString("\n"),
                     showHintWhenNarrow = true,
                 ) {
                     PrimaryActionButton(

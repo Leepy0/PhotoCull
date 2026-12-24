@@ -15,7 +15,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 
 /** 2026-10-11 14:03:12 KST 근처 */
 const val BASE_TIME = 1_791_694_992_000L
@@ -149,6 +148,7 @@ class FakeReviewDataSource(
     val groupsFlow = MutableStateFlow(groups)
     val videosFlow = MutableStateFlow(videos)
     val settingsFlow = MutableStateFlow(AppSettings())
+    val libraryFlow = MutableStateFlow(blur + videos)
     val analysisFlow = MutableStateFlow(AnalysisStatus())
 
     private val removed = mutableMapOf<Long, MediaCard>()
@@ -169,9 +169,9 @@ class FakeReviewDataSource(
 
     override fun blurCandidates(): Flow<List<MediaCard>> = blurFlow
     override fun groups(): Flow<List<GroupCard>> = groupsFlow
-    override fun group(groupId: Long): Flow<GroupCard?> = groupsFlow.map { list -> list.firstOrNull { it.id == groupId } }
     override fun videos(): Flow<List<MediaCard>> = videosFlow
     override fun settings(): Flow<AppSettings> = settingsFlow
+    override fun library(): Flow<List<MediaCard>> = libraryFlow
     override val analysis: StateFlow<AnalysisStatus> get() = analysisFlow
 
     override suspend fun setBlurSensitivity(value: BlurSensitivity) {
@@ -231,6 +231,7 @@ class FakeReviewDataSource(
     }
 
     private fun publish() {
+        libraryFlow.value = (originalBlur + originalVideos).filter { it.id !in gone }
         blurFlow.value = originalBlur.filter { it.id !in gone }
         videosFlow.value = originalVideos.filter { it.id !in gone }
         groupsFlow.value = originalGroups.mapNotNull { g ->

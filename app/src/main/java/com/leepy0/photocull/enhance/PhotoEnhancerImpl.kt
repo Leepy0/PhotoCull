@@ -1,5 +1,6 @@
 package com.leepy0.photocull.enhance
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -75,6 +76,8 @@ class PhotoEnhancerImpl(context: Context) : PhotoEnhancer {
 
     /** 사진 선택기는 이름 대신 번호를 주므로, 권한이 있으면 갤러리에서 진짜 이름을 찾는다 */
     private fun fileName(uri: Uri): String {
+        // 앱 안에서 고른 사진은 파일 경로로 온다
+        if (uri.scheme == ContentResolver.SCHEME_FILE) return uri.lastPathSegment ?: DEFAULT_NAME
         val galleryName = if (PHOTO_PICKER_PROVIDER in uri.pathSegments && Permissions.hasAllFilesAccess()) {
             uri.lastPathSegment?.toLongOrNull()?.let { id ->
                 displayName(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id))
