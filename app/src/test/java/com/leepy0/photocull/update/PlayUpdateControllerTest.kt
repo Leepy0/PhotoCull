@@ -1,6 +1,7 @@
 package com.leepy0.photocull.update
 
 import android.app.Activity
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -17,7 +18,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class PlayUpdateControllerTest {
-    private val settings = SettingsRepository(ApplicationProvider.getApplicationContext())
+    private val settings = SettingsRepository(ApplicationProvider.getApplicationContext<Context>())
     private val gateway = FakePlayUpdateGateway()
     private var time = 1_791_000_000_000L
 
