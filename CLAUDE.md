@@ -9,8 +9,9 @@
 ./gradlew :app:testGithubDebugUnitTest            # 단위 테스트(JVM + Robolectric)
 ./gradlew :app:testGithubDebugUnitTest --tests '*Screenshot*' -Proborazzi.test.record=true
 #   → app/build/outputs/roborazzi/*.png (화면 스크린샷, Read 도구로 눈으로 확인)
+./gradlew :app:testPlayDebugUnitTest --tests '*PlayCoreGatewayTest'   # play 빌드에만 있는 코드
 ./gradlew :app:assembleGithubRelease              # APK (서명 키 환경변수 없으면 디버그 키)
-./gradlew :app:bundlePlayRelease                 # Google Play용 AAB (자동 업데이트·설치 권한 없음)
+./gradlew :app:bundlePlayRelease                 # Google Play용 AAB (설치 권한 없음)
 ```
 
 - 클라우드 컨테이너에서는 Android SDK가 `/opt/android-sdk`(local.properties의 sdk.dir), Maven Central은 `~/.gradle/init.d`의 미러를 쓴다. 저장소 설정 파일은 표준 그대로 둔다.
@@ -46,7 +47,7 @@
 ## Google Play 배포 (play 빌드)
 
 - 빌드 변형(flavor) 두 개: `github`(APK, GitHub Releases + 앱 안 자동 업데이트)와 `play`(AAB, Google Play 내부 테스트 트랙). 코드에서는 `BuildConfig.SELF_UPDATE`로 나눈다.
-- play 빌드는 `REQUEST_INSTALL_PACKAGES`·`INTERNET`·`ACCESS_NETWORK_STATE`와 업데이트 수신기를 빼고(`app/src/play/AndroidManifest.xml`), 업데이트 관련 설정 항목을 숨긴다. play 빌드에 네트워크 기능을 넣으면 Play Console의 데이터 보안 답변도 고쳐야 한다.
+- play 빌드는 `REQUEST_INSTALL_PACKAGES`·`INTERNET`·`ACCESS_NETWORK_STATE`와 업데이트 수신기를 빼고(`app/src/play/AndroidManifest.xml`), 업데이트 관련 설정 항목을 숨긴다. 업데이트 안내는 Play 인앱 업데이트(선택형)로 한다: `PlayUpdateController`(main) + `PlayCoreGateway`(src/play). play 빌드에 네트워크 기능을 넣으면 Play Console의 데이터 보안 답변도 고쳐야 한다.
 - Play는 Play 앱 서명을 쓴다. CI의 기존 키는 업로드 키이고, Play에서 받은 앱은 Google 키로 서명돼 GitHub APK와 서로 덮어 설치되지 않는다.
 - main에 정식 릴리스가 만들어지면 CI가 같은 버전 AAB를 내부 테스트 트랙에 올린다. 키 파일은 없고 Workload Identity 제휴(Google Cloud 프로젝트 `photocull-play-upload`, 이 저장소의 main 실행만 허용)로 인증한다.
 - Play 업로드만 실패하면 main에서 워크플로를 수동 실행하며 `play_upload`를 켠다(릴리스는 다시 만들지 않는다).

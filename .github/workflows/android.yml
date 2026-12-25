@@ -95,7 +95,7 @@ jobs:
         env:
           PHOTOCULL_KEYSTORE: ${{ steps.signing.outputs.keystore }}
           PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease -Proborazzi.test.record=true
+        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest --tests '*PlayCoreGatewayTest' :app:assembleGithubRelease :app:bundlePlayRelease -Proborazzi.test.record=true
 
       - name: Upload test reports
         if: failure()

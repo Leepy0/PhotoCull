@@ -14,9 +14,8 @@ import com.leepy0.photocull.storage.CardMonitor
 import com.leepy0.photocull.storage.CardMonitorImpl
 import com.leepy0.photocull.trash.TrashManager
 import com.leepy0.photocull.trash.TrashManagerImpl
-import com.leepy0.photocull.update.DisabledUpdateController
 import com.leepy0.photocull.update.UpdateController
-import com.leepy0.photocull.update.UpdateControllerImpl
+import com.leepy0.photocull.update.createUpdateController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +48,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val review: ReviewRepository by lazy { ReviewRepository(db, settings) }
     override val enhancer: PhotoEnhancer by lazy { PhotoEnhancerImpl(app) }
     override val update: UpdateController by lazy {
-        // Play 빌드는 Play가 업데이트한다. 앱 안 업데이트(APK 받기·설치)를 쓰지 않는다.
-        if (BuildConfig.SELF_UPDATE) UpdateControllerImpl(app, appScope, settings) else DisabledUpdateController()
+        // 빌드(flavor)마다 다르다: github = 앱이 APK를 받아 설치, play = Google Play 인앱 업데이트
+        createUpdateController(app, appScope, settings)
     }
 }

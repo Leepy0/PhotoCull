@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Google Play 빌드용. 업데이트는 Play가 맡으므로 앱은 확인·받기·설치를 하지 않는다.
- * 상태는 늘 [UpdateState.Idle]이라 홈 배지·업데이트 시트가 뜨지 않는다.
+ * 아무것도 하지 않는 업데이트. 상태는 늘 [UpdateState.Idle]이라 홈 배지·업데이트 시트가 뜨지 않는다.
+ * Play 빌드의 [PlayUpdateController]가 바탕으로 쓰고(APK 받기·설치 없음), 테스트에서도 쓴다.
  */
 class DisabledUpdateController : UpdateController {
     override val state: StateFlow<UpdateState> = MutableStateFlow<UpdateState>(UpdateState.Idle).asStateFlow()
