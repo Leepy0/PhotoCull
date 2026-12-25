@@ -12,6 +12,7 @@ import java.io.InputStream
 /**
  * 폴더 승인(SAF) 트리로 카드에 접근. 파일 경로로 읽을 수 없는 기기용 대체 경로.
  * 폴더마다 자식 문서를 한 번의 query(필요한 열만)로 읽는다. DocumentFile의 항목별 속성 호출은 IPC가 많아 쓰지 않는다.
+ * 카메라에서 잠근 파일인지는 이 방식으로 알 수 없다([CardFile.locked]는 늘 false).
  * 트리는 볼륨 루트 또는 DCIM 폴더여야 한다([isUsableTree]).
  */
 class SafCardSource(

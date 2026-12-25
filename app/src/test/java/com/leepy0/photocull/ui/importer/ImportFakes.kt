@@ -11,6 +11,7 @@ import com.leepy0.photocull.importer.ImportFailure
 import com.leepy0.photocull.importer.ImportProgress
 import com.leepy0.photocull.importer.ImportResult
 import com.leepy0.photocull.importer.ImportState
+import com.leepy0.photocull.importer.LockedSkip
 import com.leepy0.photocull.storage.CardAccess
 import com.leepy0.photocull.storage.CardState
 import com.leepy0.photocull.storage.CardVolume
@@ -44,12 +45,14 @@ object ImportFakes {
         newBytes: Long = 12_900 * MB,
         already: Int = 156,
         freeBytes: Long = 118 * GB,
+        locked: LockedSkip = LockedSkip(),
+        lockUnknown: Boolean = false,
     ) = CardScanSummary(
         volume = volume,
         photoCount = 324,
         rawCount = 120,
         videoCount = 12,
-        fileCount = newFiles + already,
+        fileCount = newFiles + already + locked.files,
         totalBytes = 18_840 * MB,
         alreadyImportedCount = already,
         newFileCount = newFiles,
@@ -59,6 +62,8 @@ object ImportFakes {
         destDisplayPath = "DCIM/R10",
         oldestCapturedAt = now - 8 * DAY_MS,
         newestCapturedAt = now,
+        locked = locked,
+        lockUnknown = lockUnknown,
     )
 
     fun progress(
@@ -90,6 +95,7 @@ object ImportFakes {
         deleteFailed: Int = 2,
         cancelled: Boolean = false,
         moveMode: Boolean = true,
+        locked: LockedSkip = LockedSkip(),
     ) = ImportResult(
         sessionId = 7,
         moveMode = moveMode,
@@ -109,6 +115,7 @@ object ImportFakes {
         photoCount = 180,
         videoCount = 12,
         destDisplayPath = "DCIM/R10",
+        locked = locked,
     )
 
     val counts = ReviewCounts(blur = 12, groups = 8, groupPhotos = 64, videos = 5, shortVideos = 2)

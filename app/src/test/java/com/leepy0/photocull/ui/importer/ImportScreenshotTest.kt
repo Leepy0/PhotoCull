@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.leepy0.photocull.analysis.AnalysisStatus
 import com.leepy0.photocull.importer.ImportError
 import com.leepy0.photocull.importer.ImportState
+import com.leepy0.photocull.importer.LockedSkip
 import com.leepy0.photocull.storage.CardState
 import com.leepy0.photocull.ui.ScreenshotFrame
 import com.leepy0.photocull.ui.capture
@@ -69,6 +70,39 @@ class ImportScreenshotTest {
     @Test fun readyNothingNew() = compose.capture("import_ready_nothing_new_phone") {
         ImportContent(
             ImportUiState(import = ImportState.Ready(ImportFakes.summary(newFiles = 0, newBytes = 0, already = 456)), card = ready, counts = ImportFakes.counts),
+            ImportActions(),
+        )
+    }
+
+    @Test fun readyLocked() {
+        compose.capture("import_ready_locked_phone") {
+            ImportContent(
+                ImportUiState(import = ImportState.Ready(ImportFakes.summary(locked = LockedSkip(photos = 3, files = 6))), card = ready),
+                ImportActions(),
+            )
+        }
+        compose.onNodeWithText("잠긴 사진 3장 제외 · 카드에 그대로 둠").assertExists()
+    }
+
+    @Test fun readyLockUnknown() = compose.capture("import_ready_lock_unknown_phone") {
+        ImportContent(ImportUiState(import = ImportState.Ready(ImportFakes.summary(lockUnknown = true)), card = ready), ImportActions())
+    }
+
+    @Test fun readyAllLocked() {
+        val summary = ImportFakes.summary(newFiles = 0, newBytes = 0, already = 0, locked = LockedSkip(photos = 3, videos = 1, files = 4))
+        compose.capture("import_ready_all_locked_phone") {
+            ImportContent(ImportUiState(import = ImportState.Ready(summary), card = ready), ImportActions())
+        }
+        compose.onNodeWithText("잠긴 사진 3장·영상 1개 제외 · 가져오려면 설정에서 [잠긴 사진 제외] 끄기").assertExists()
+    }
+
+    @Test fun finishedLocked() = compose.capture("import_finished_locked_phone") {
+        ImportContent(
+            ImportUiState(
+                import = ImportState.Finished(ImportFakes.result(failed = 0, deleteFailed = 0, locked = LockedSkip(photos = 3, files = 6))),
+                card = ready,
+                counts = ImportFakes.counts,
+            ),
             ImportActions(),
         )
     }

@@ -17,6 +17,8 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import kotlin.random.Random
 
@@ -61,6 +63,9 @@ class TestCard(val root: File) : CardSource {
         if (relPath.startsWith("DCIM/") && CardFileTypes.isTarget(f.name)) originals[relPath] = sha256(bytes)
         return f
     }
+
+    /** 카메라에서 잠근 파일처럼 쓰기 비트를 모두 뺀다(리눅스가 FAT 읽기 전용 속성을 보여주는 방식) */
+    fun lock(relPath: String) = Files.setPosixFilePermissions(file(relPath).toPath(), PosixFilePermissions.fromString("r--r--r--"))
 
     fun file(relPath: String) = File(root, relPath)
 
@@ -185,8 +190,8 @@ class EngineHarness(tmp: File) {
         removalGraceMs = removalGraceMs,
     )
 
-    fun plan(): ScanPlan = runBlocking {
-        CardScanner.plan(volume, card.listTargetFiles(), ledger.importedKeys(volume.id), Long.MAX_VALUE, "DCIM/R10")
+    fun plan(skipLocked: Boolean = true): ScanPlan = runBlocking {
+        CardScanner.plan(volume, card.listTargetFiles(), ledger.importedKeys(volume.id), Long.MAX_VALUE, "DCIM/R10", skipLocked)
     }
 
     fun run(

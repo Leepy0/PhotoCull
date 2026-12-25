@@ -81,7 +81,8 @@ class MediaMountedReceiver : BroadcastReceiver() {
         runCatching {
             val files = CardInspector.openSource(app, volume).listTargetFiles()
             val keys = container.db.mediaDao().importedKeys(volume.id)
-            val plan = CardScanner.plan(volume, files, keys, freeBytes = 0, destDisplayPath = "")
+            val skipLocked = container.settings.current().skipLocked
+            val plan = CardScanner.plan(volume, files, keys, freeBytes = 0, destDisplayPath = "", skipLocked = skipLocked)
             CardCounts(plan.newPhotoUnits, plan.newVideoUnits, plan.summary.newFileCount)
         }.getOrNull()
 

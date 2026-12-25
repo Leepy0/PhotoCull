@@ -120,6 +120,7 @@ class SettingsViewModel(
 
     fun setMonthly(value: Boolean) = write { setMonthlySubfolders(value) }
     fun setMoveMode(value: Boolean) = write { this.setMoveMode(value) }
+    fun setSkipLocked(value: Boolean) = write { this.setSkipLocked(value) }
     fun setCardNotification(value: Boolean) = write { this.setCardNotification(value) }
 
     // ---- 검토 ----

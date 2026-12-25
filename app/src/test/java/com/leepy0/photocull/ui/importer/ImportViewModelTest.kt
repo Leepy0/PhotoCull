@@ -195,10 +195,15 @@ class ImportViewModelTest {
         source.importFlow.value = ImportState.Ready(ImportFakes.summary())
         assertThat(source.scans).isEqualTo(2)
 
-        // 저장 위치와 상관없는 설정은 다시 확인하지 않는다
+        // 잠긴 사진 제외를 바꾸면 가져올 목록이 달라진다
+        source.importFlow.value = ImportState.Ready(ImportFakes.summary())
+        source.settingsFlow.value = source.settingsFlow.value.copy(skipLocked = false)
+        assertThat(source.scans).isEqualTo(3)
+
+        // 요약과 상관없는 설정은 다시 확인하지 않는다
         source.importFlow.value = ImportState.Ready(ImportFakes.summary())
         source.settingsFlow.value = source.settingsFlow.value.copy(cardNotification = !source.settingsFlow.value.cardNotification)
-        assertThat(source.scans).isEqualTo(2)
+        assertThat(source.scans).isEqualTo(3)
     }
 
     @Test fun reviewCounts_reachState() = runTest(dispatcher) {

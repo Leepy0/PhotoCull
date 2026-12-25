@@ -192,6 +192,20 @@ class ImportControllerTest {
         h.assertSafetyInvariant()
     }
 
+    @Test fun lockedPhotosStayOnCardInMoveMode() {
+        h.card.put("DCIM/100CANON/IMG_0003.JPG", randomBytes(4, 10_000))
+        h.card.lock("DCIM/100CANON/IMG_0001.JPG")
+        connect()
+        val outcome = runBlocking { controller.runImport(moveModeOverride = true) } as RunOutcome.Done
+        assertThat(outcome.outcome.result.locked).isEqualTo(LockedSkip(photos = 1, files = 2))
+        assertThat(outcome.outcome.result.savedCount).isEqualTo(2)
+        // 잠긴 JPG와 그 짝 CR3는 폰에 없고 카드에 그대로
+        assertThat(h.phoneFiles().keys).containsExactly("IMG_0003.JPG", "MVI_0002.MP4")
+        assertThat(h.card.file("DCIM/100CANON/IMG_0001.JPG").exists()).isTrue()
+        assertThat(h.card.file("DCIM/100CANON/IMG_0001.CR3").exists()).isTrue()
+        assertThat(h.card.file("DCIM/100CANON/IMG_0003.JPG").exists()).isFalse()
+    }
+
     @Test fun notEnoughSpaceDoesNotStart() {
         connect()
         env.free = StoragePaths.SPACE_MARGIN_BYTES // 2GB 여유분만 있음 → 새 파일 용량만큼 부족

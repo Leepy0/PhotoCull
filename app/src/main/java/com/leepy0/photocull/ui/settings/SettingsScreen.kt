@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InstallMobile
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -84,6 +85,7 @@ data class SettingsActions(
     val onDestFolder: (String) -> Unit = {},
     val onMonthly: (Boolean) -> Unit = {},
     val onMoveMode: (Boolean) -> Unit = {},
+    val onSkipLocked: (Boolean) -> Unit = {},
     val onCardNotification: (Boolean) -> Unit = {},
     val onBlurSensitivity: (BlurSensitivity) -> Unit = {},
     val onBurstGap: (Long) -> Unit = {},
@@ -155,6 +157,7 @@ fun SettingsScreen(onOpenOnboarding: () -> Unit, onOpenUpdate: () -> Unit) {
             onDestFolder = vm::setDestFolder,
             onMonthly = vm::setMonthly,
             onMoveMode = vm::setMoveMode,
+            onSkipLocked = vm::setSkipLocked,
             onCardNotification = vm::setCardNotification,
             onBlurSensitivity = vm::setBlurSensitivity,
             onBurstGap = vm::setBurstGap,
@@ -294,6 +297,13 @@ private fun SettingsList(
                     stringResource(if (move) R.string.settings_card_source_move else R.string.settings_card_source_copy)
                 },
                 onSelect = actions.onMoveMode,
+            )
+            SettingsSwitchItem(
+                icon = Icons.Outlined.Lock,
+                title = stringResource(R.string.settings_skip_locked),
+                supporting = stringResource(R.string.settings_skip_locked_desc),
+                checked = s.skipLocked,
+                onCheckedChange = actions.onSkipLocked,
             )
             SettingsSwitchItem(
                 icon = Icons.Outlined.NotificationsActive,

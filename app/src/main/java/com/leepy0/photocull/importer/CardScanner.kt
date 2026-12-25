@@ -2,6 +2,7 @@ package com.leepy0.photocull.importer
 
 import com.leepy0.photocull.data.db.ImportedKey
 import com.leepy0.photocull.data.db.MediaType
+import com.leepy0.photocull.storage.CardAccess
 import com.leepy0.photocull.storage.CardFile
 import com.leepy0.photocull.storage.CardFileKind
 import com.leepy0.photocull.storage.CardFileTypes
@@ -29,6 +30,7 @@ data class ShotUnit(
 
 data class ScanPlan(
     val summary: CardScanSummary,
+    /** 가져올 단위. 제외한 잠긴 단위는 없다(엔진이 복사도 원본 삭제도 하지 않는다) */
     val units: List<ShotUnit>,
 ) {
     val volume: CardVolume get() = summary.volume
@@ -47,6 +49,8 @@ object CardScanner {
         importedKeys: Collection<ImportedKey>,
         freeBytes: Long,
         destDisplayPath: String,
+        /** 카메라에서 잠근 사진·영상을 빼고 카드에 그대로 둔다. 짝(JPG+CR3) 중 하나만 잠겨 있어도 단위째 뺀다 */
+        skipLocked: Boolean,
     ): ScanPlan {
         val ledger = importedKeys.mapTo(HashSet()) { Triple(it.srcRelPath, it.srcSize, it.srcLastModified) }
         val typed = files.mapNotNull { f ->
@@ -55,28 +59,30 @@ object CardScanner {
         val (videos, stills) = typed.partition { it.kind.isVideo }
 
         val stillGroups = stills.groupBy { groupKey(it.file) }
-        val units = ArrayList<ShotUnit>(stillGroups.size + videos.size)
+        val allUnits = ArrayList<ShotUnit>(stillGroups.size + videos.size)
         for (members in stillGroups.values) {
             val sorted = members.sortedWith(compareBy<UnitFile>({ it.kind.priority }, { it.file.name }))
-            units += ShotUnit(CardFileTypes.withoutExtension(sorted.first().file.relPath), sorted)
+            allUnits += ShotUnit(CardFileTypes.withoutExtension(sorted.first().file.relPath), sorted)
         }
         for (video in videos) {
             // 영상은 파일마다 단위: 확장자까지 넣어 같은 이름의 사진(A.JPG)이나 다른 영상(A.MP4와 A.MOV)과 단위 키가 겹치지 않게 한다
-            units += ShotUnit(video.file.relPath, listOf(video))
+            allUnits += ShotUnit(video.file.relPath, listOf(video))
         }
-        units.sortWith(compareBy({ it.primary.file.relPath.lowercase(Locale.ROOT) }, { it.primary.file.relPath }))
+        allUnits.sortWith(compareBy({ it.primary.file.relPath.lowercase(Locale.ROOT) }, { it.primary.file.relPath }))
 
-        val newFiles = typed.filterNot { it.alreadyImported }
+        val (lockedUnits, units) = allUnits.partition { u -> skipLocked && u.files.any { it.file.locked } }
+        val importable = units.flatMap { it.files }
+        val newFiles = importable.filterNot { it.alreadyImported }
         val newBytes = newFiles.sumOf { it.file.size }
         val rangeSource = newFiles.ifEmpty { typed }.filter { it.file.lastModified > 0 }
         val summary = CardScanSummary(
             volume = volume,
-            photoCount = units.count { !it.isVideo && it.primary.kind.mediaType == MediaType.PHOTO },
+            photoCount = allUnits.count { !it.isVideo && it.primary.kind.mediaType == MediaType.PHOTO },
             rawCount = typed.count { it.kind == CardFileKind.CR3 },
             videoCount = videos.size,
             fileCount = typed.size,
             totalBytes = typed.sumOf { it.file.size },
-            alreadyImportedCount = typed.size - newFiles.size,
+            alreadyImportedCount = importable.size - newFiles.size,
             newFileCount = newFiles.size,
             newBytes = newBytes,
             freeBytes = freeBytes,
@@ -84,6 +90,12 @@ object CardScanner {
             destDisplayPath = destDisplayPath,
             oldestCapturedAt = rangeSource.minOfOrNull { it.file.lastModified },
             newestCapturedAt = rangeSource.maxOfOrNull { it.file.lastModified },
+            locked = LockedSkip(
+                photos = lockedUnits.count { !it.isVideo },
+                videos = lockedUnits.count { it.isVideo },
+                files = lockedUnits.sumOf { it.files.size },
+            ),
+            lockUnknown = skipLocked && volume.access == CardAccess.SAF,
         )
         return ScanPlan(summary, units)
     }

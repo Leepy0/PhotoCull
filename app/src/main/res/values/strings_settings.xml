@@ -20,6 +20,8 @@
     <string name="settings_card_source_copy">카드에 남기기</string>
     <string name="settings_card_source_move_desc">폰 복사·확인 끝난 파일만 카드에서 삭제</string>
     <string name="settings_card_source_copy_desc">카드 원본 유지 · 카드를 백업으로 남길 때 선택</string>
+    <string name="settings_skip_locked">잠긴 사진 제외</string>
+    <string name="settings_skip_locked_desc">카메라에서 잠근 사진·영상은 가져오지 않고 카드에 그대로 둠</string>
     <string name="settings_card_notification">카드 연결 알림</string>
     <string name="settings_card_notification_desc">카드 연결 시 알림</string>
 

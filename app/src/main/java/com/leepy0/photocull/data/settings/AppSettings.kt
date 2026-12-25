@@ -16,6 +16,8 @@ data class AppSettings(
     val monthlySubfolders: Boolean = false,
     /** true = 검증 후 카드 원본 삭제(이동), false = 카드에 남김(복사) */
     val moveMode: Boolean = true,
+    /** 카메라에서 잠근(보호한) 사진·영상은 가져오지 않고 카드에 그대로 둔다 */
+    val skipLocked: Boolean = true,
     val cardNotification: Boolean = true,
     val blurSensitivity: BlurSensitivity = BlurSensitivity.NORMAL,
     val burstGapMs: Long = 1_000,

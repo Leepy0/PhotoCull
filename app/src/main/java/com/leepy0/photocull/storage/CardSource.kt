@@ -4,6 +4,9 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.PosixFilePermission
 
 /** 카드 위의 대상 파일 1개 */
 data class CardFile(
@@ -13,6 +16,8 @@ data class CardFile(
     val lastModified: Long,
     /** 실제 접근 위치: 파일 경로 또는 SAF 문서 URI */
     val location: String,
+    /** 카메라에서 잠근(보호한) 파일. 알 수 없으면 false */
+    val locked: Boolean = false,
 ) {
     val name: String get() = relPath.substringAfterLast('/')
 
@@ -82,10 +87,18 @@ class FileCardSource(
             if (child.isDirectory) {
                 if (depth < CardSource.MAX_DEPTH) walk(child, "$rel/$name", depth + 1, out)
             } else if (CardFileTypes.isTarget(name)) {
-                out += CardFile("$rel/$name", child.length(), child.lastModified(), child.path)
+                out += CardFile("$rel/$name", child.length(), child.lastModified(), child.path, isLocked(child))
             }
         }
     }
+
+    /**
+     * 카메라는 잠근 파일에 FAT/exFAT '읽기 전용' 속성을 붙이고, 리눅스는 그 파일의 권한에서 쓰기 비트를 모두 뺀다.
+     * File.canWrite()는 앱의 접근 권한이나 쓰기 금지 카드에도 영향을 받으므로 권한 비트를 직접 본다.
+     */
+    private fun isLocked(file: File): Boolean =
+        runCatching { Files.getPosixFilePermissions(file.toPath(), LinkOption.NOFOLLOW_LINKS).none { it in WRITE_PERMISSIONS } }
+            .getOrDefault(false)
 
     override fun hasTargetFile(maxEntries: Int): Boolean {
         val dcim = dcimDir() ?: return false
@@ -116,4 +129,12 @@ class FileCardSource(
     override fun exists(file: CardFile): Boolean = File(file.location).exists()
 
     override fun isPresent(): Boolean = runCatching(presence).getOrDefault(false)
+
+    private companion object {
+        val WRITE_PERMISSIONS = setOf(
+            PosixFilePermission.OWNER_WRITE,
+            PosixFilePermission.GROUP_WRITE,
+            PosixFilePermission.OTHERS_WRITE,
+        )
+    }
 }

@@ -56,6 +56,9 @@ class SettingsRepositoryTest {
         assertThat(repo.current()).isEqualTo(AppSettings())
         repo.setThemeMode(ThemeMode.DARK)
         assertThat(repo.current().themeMode).isEqualTo(ThemeMode.DARK)
+        assertThat(repo.current().skipLocked).isTrue()
+        repo.setSkipLocked(false)
+        assertThat(repo.current().skipLocked).isFalse()
     }
 
     private class FailingStore(private val error: Throwable) : DataStore<Preferences> {

@@ -3,6 +3,16 @@ package com.leepy0.photocull.importer
 import com.leepy0.photocull.storage.CardVolume
 import kotlinx.coroutines.flow.StateFlow
 
+/** 카메라에서 잠겨 있어 가져오지 않는 것. 촬영 단위(JPG+CR3는 1장)로 센다. */
+data class LockedSkip(
+    val photos: Int = 0,
+    val videos: Int = 0,
+    /** 파일 수(이미 가져온 파일 포함) */
+    val files: Int = 0,
+) {
+    val total: Int get() = photos + videos
+}
+
 /** 가져오기 전 요약. 카드를 훑어 대상 파일과 필요한 공간을 계산한 결과 */
 data class CardScanSummary(
     val volume: CardVolume,
@@ -26,6 +36,10 @@ data class CardScanSummary(
     val destDisplayPath: String,
     val oldestCapturedAt: Long?,
     val newestCapturedAt: Long?,
+    /** 잠겨 있어 제외한 것. 새 파일·이미 가져온 파일 수에는 들어가지 않는다 */
+    val locked: LockedSkip = LockedSkip(),
+    /** 잠긴 사진을 제외하려 했지만 이 연결 방식(폴더 승인)으로는 잠금을 알 수 없음 */
+    val lockUnknown: Boolean = false,
 ) {
     val enoughSpace: Boolean get() = freeBytes >= requiredBytes
     val shortageBytes: Long get() = (requiredBytes - freeBytes).coerceAtLeast(0)
@@ -75,6 +89,8 @@ data class ImportResult(
     val photoCount: Int,
     val videoCount: Int,
     val destDisplayPath: String,
+    /** 잠겨 있어 카드에 그대로 둔 것 */
+    val locked: LockedSkip = LockedSkip(),
 )
 
 sealed interface ImportError {

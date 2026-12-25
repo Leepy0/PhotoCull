@@ -6,6 +6,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 
 class FileCardSourceTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -42,6 +44,14 @@ class FileCardSourceTest {
         assertThat(jpg.lastModified).isEqualTo(1_700_000_000_000)
         assertThat(jpg.location).isEqualTo(File(tmp.root, "DCIM/100CANON/IMG_0001.JPG").path)
         assertThat(jpg.dirRelPath).isEqualTo("DCIM/100CANON")
+    }
+
+    @Test fun readOnlyFilesAreLocked() {
+        put("DCIM/100CANON/IMG_0001.JPG")
+        val locked = put("DCIM/100CANON/IMG_0002.JPG")
+        Files.setPosixFilePermissions(locked.toPath(), PosixFilePermissions.fromString("r--r-----"))
+        val files = FileCardSource(tmp.root).listTargetFiles()
+        assertThat(files.associate { it.name to it.locked }).containsExactly("IMG_0001.JPG", false, "IMG_0002.JPG", true)
     }
 
     @Test fun dcimFolderNameIsCaseInsensitiveAndKeptInRelPath() {

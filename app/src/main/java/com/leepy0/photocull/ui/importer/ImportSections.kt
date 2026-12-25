@@ -54,6 +54,7 @@ import com.leepy0.photocull.importer.ImportError
 import com.leepy0.photocull.importer.ImportFailure
 import com.leepy0.photocull.importer.ImportProgress
 import com.leepy0.photocull.importer.ImportResult
+import com.leepy0.photocull.importer.LockedSkip
 import com.leepy0.photocull.ui.components.ErrorState
 import com.leepy0.photocull.ui.components.StatusKind
 import com.leepy0.photocull.ui.components.StatusLine
@@ -174,7 +175,21 @@ private fun CardOverview(summary: CardScanSummary, moveMode: Boolean) {
                 ),
             )
         }
+        if (summary.locked.total > 0) {
+            StatusLine(StatusKind.INFO, stringResource(R.string.import_locked_kept, lockedText(summary.locked)))
+        }
+        if (summary.lockUnknown) {
+            StatusLine(StatusKind.WARNING, stringResource(R.string.import_locked_unknown))
+        }
     }
+}
+
+/** "잠긴 사진 3장 제외" / "잠긴 영상 1개 제외" / "잠긴 사진 3장·영상 1개 제외" */
+@Composable
+internal fun lockedText(locked: LockedSkip): String = when {
+    locked.videos == 0 -> stringResource(R.string.import_locked_photos, countText(locked.photos))
+    locked.photos == 0 -> stringResource(R.string.import_locked_videos, countText(locked.videos))
+    else -> stringResource(R.string.import_locked_both, countText(locked.photos), countText(locked.videos))
 }
 
 @Composable
@@ -350,6 +365,9 @@ internal fun FinishedContent(result: ImportResult, analysis: AnalysisStatus, wid
                         countText(result.duplicateCount),
                     ),
                 )
+            }
+            if (result.locked.total > 0) {
+                StatusLine(StatusKind.INFO, stringResource(R.string.import_locked_kept, lockedText(result.locked)))
             }
             if (result.cancelled) {
                 StatusLine(StatusKind.INFO, stringResource(R.string.import_done_cancelled_rest))

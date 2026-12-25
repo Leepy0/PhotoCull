@@ -336,8 +336,20 @@ private fun NothingNewContent(summary: com.leepy0.photocull.importer.CardScanSum
     EmptyState(
         icon = Icons.Outlined.SdCard,
         title = stringResource(R.string.import_nothing_new_title),
-        body = stringResource(R.string.import_nothing_new_body, countText(summary.fileCount)),
+        body = nothingNewText(summary),
     )
+}
+
+@Composable
+private fun nothingNewText(summary: com.leepy0.photocull.importer.CardScanSummary): String {
+    val locked = summary.locked
+    if (locked.total == 0) return stringResource(R.string.import_nothing_new_body, countText(summary.fileCount))
+    val rest = summary.fileCount - locked.files
+    return if (rest > 0) {
+        stringResource(R.string.import_nothing_new_locked_rest, lockedText(locked), countText(rest))
+    } else {
+        stringResource(R.string.import_nothing_new_locked_all, lockedText(locked))
+    }
 }
 
 /** 화면 폭이 넓을 때 내용 최대 폭 */

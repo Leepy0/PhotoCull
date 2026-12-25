@@ -278,7 +278,14 @@ class ImportControllerImpl(
             return Prepared.Err(if (source.isPresent()) ImportError.Unexpected("scan") else ImportError.NoCard)
         }
         val keys = ledger.importedKeys(volume.id)
-        val plan = CardScanner.plan(volume, files, keys, env.freeBytes(), StoragePaths.destDisplayPath(s.destFolderName))
+        val plan = CardScanner.plan(
+            volume = volume,
+            files = files,
+            importedKeys = keys,
+            freeBytes = env.freeBytes(),
+            destDisplayPath = StoragePaths.destDisplayPath(s.destFolderName),
+            skipLocked = s.skipLocked,
+        )
         return Prepared.Ok(plan, source)
     }
 

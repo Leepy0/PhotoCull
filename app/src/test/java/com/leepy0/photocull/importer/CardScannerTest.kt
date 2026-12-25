@@ -30,7 +30,7 @@ class CardScannerTest {
             f("DCIM/100CANON/MVI_0005.MP4", 500),
             f("DCIM/100CANON/MVI_0006.MOV", 400),
         )
-        val plan = CardScanner.plan(volume, files, emptyList(), 0, "DCIM/R10")
+        val plan = CardScanner.plan(volume, files, emptyList(), 0, "DCIM/R10", skipLocked = true)
         val byKey = plan.units.associateBy { it.keyPath }
         assertThat(byKey.getValue("DCIM/100CANON/IMG_0001").files.map { it.kind }).containsExactly(CardFileKind.JPEG, CardFileKind.CR3).inOrder()
         assertThat(byKey.getValue("DCIM/100CANON/IMG_0002").primary.kind).isEqualTo(CardFileKind.HEIF)
@@ -51,7 +51,7 @@ class CardScannerTest {
         val plan = CardScanner.plan(
             volume,
             listOf(f("DCIM/100CANON/IMG_0001.JPG"), f("DCIM/100CANON/IMG_0001.MP4")),
-            emptyList(), 0, "DCIM/R10",
+            emptyList(), 0, "DCIM/R10", skipLocked = true,
         )
         assertThat(plan.units.map { it.keyPath }).containsExactly("DCIM/100CANON/IMG_0001", "DCIM/100CANON/IMG_0001.MP4")
     }
@@ -61,7 +61,7 @@ class CardScannerTest {
         val plan = CardScanner.plan(
             volume,
             listOf(f("DCIM/100CANON/MVI_0001.MP4"), f("DCIM/100CANON/MVI_0001.MOV")),
-            emptyList(), 0, "DCIM/R10",
+            emptyList(), 0, "DCIM/R10", skipLocked = true,
         )
         assertThat(plan.units.map { it.keyPath }).containsExactly("DCIM/100CANON/MVI_0001.MOV", "DCIM/100CANON/MVI_0001.MP4")
         assertThat(plan.units.all { it.isVideo && it.files.size == 1 }).isTrue()
@@ -78,7 +78,7 @@ class CardScannerTest {
             ImportedKey("DCIM/100CANON/IMG_0002.JPG", 11, 1_000, ImportStatus.VERIFIED, "/y"), // 크기가 다름 → 다른 파일
             ImportedKey("DCIM/100CANON/IMG_0003.JPG", 10, 2_000, ImportStatus.VERIFIED, "/z"), // 시각이 다름
         )
-        val plan = CardScanner.plan(volume, files, keys, 0, "DCIM/R10")
+        val plan = CardScanner.plan(volume, files, keys, 0, "DCIM/R10", skipLocked = true)
         assertThat(plan.summary.alreadyImportedCount).isEqualTo(1)
         assertThat(plan.summary.newFileCount).isEqualTo(2)
         assertThat(plan.summary.newBytes).isEqualTo(20)
@@ -92,7 +92,7 @@ class CardScannerTest {
             f("DCIM/100CANON/IMG_0003.JPG", 4_000, 1_000), // 이미 가져옴
         )
         val keys = listOf(ImportedKey("DCIM/100CANON/IMG_0003.JPG", 4_000, 1_000, ImportStatus.VERIFIED, "/z"))
-        val plan = CardScanner.plan(volume, files, keys, freeBytes = StoragePaths.SPACE_MARGIN_BYTES + 2_999, destDisplayPath = "DCIM/R10")
+        val plan = CardScanner.plan(volume, files, keys, freeBytes = StoragePaths.SPACE_MARGIN_BYTES + 2_999, destDisplayPath = "DCIM/R10", skipLocked = true)
         val s = plan.summary
         assertThat(s.requiredBytes).isEqualTo(3_000 + StoragePaths.SPACE_MARGIN_BYTES)
         assertThat(s.enoughSpace).isFalse()
@@ -102,8 +102,43 @@ class CardScannerTest {
         assertThat(s.destDisplayPath).isEqualTo("DCIM/R10")
     }
 
+    private val lockedFiles = listOf(
+        f("DCIM/100CANON/IMG_0001.JPG", 10).copy(locked = true),
+        f("DCIM/100CANON/IMG_0001.CR3", 30), // 짝 중 하나만 잠김 → 단위째 제외
+        f("DCIM/100CANON/IMG_0002.JPG", 10),
+        f("DCIM/100CANON/IMG_0003.JPG", 10).copy(locked = true), // 이미 가져온 잠긴 사진
+        f("DCIM/100CANON/MVI_0004.MP4", 500).copy(locked = true),
+    )
+    private val lockedKeys = listOf(ImportedKey("DCIM/100CANON/IMG_0003.JPG", 10, 1_000, ImportStatus.VERIFIED, "/z"))
+
+    @Test fun lockedUnitsAreLeftOut() {
+        val plan = CardScanner.plan(volume, lockedFiles, lockedKeys, 0, "DCIM/R10", skipLocked = true)
+        assertThat(plan.units.map { it.keyPath }).containsExactly("DCIM/100CANON/IMG_0002")
+        val s = plan.summary
+        assertThat(s.locked).isEqualTo(LockedSkip(photos = 2, videos = 1, files = 4))
+        assertThat(s.newFileCount).isEqualTo(1)
+        assertThat(s.newBytes).isEqualTo(10)
+        assertThat(s.alreadyImportedCount).isEqualTo(0)
+        assertThat(s.fileCount).isEqualTo(5) // 카드 전체는 그대로
+        assertThat(s.lockUnknown).isFalse()
+    }
+
+    @Test fun lockedUnitsAreImportedWhenSettingIsOff() {
+        val plan = CardScanner.plan(volume, lockedFiles, lockedKeys, 0, "DCIM/R10", skipLocked = false)
+        assertThat(plan.units).hasSize(4)
+        assertThat(plan.summary.locked).isEqualTo(LockedSkip())
+        assertThat(plan.summary.newFileCount).isEqualTo(4)
+        assertThat(plan.summary.alreadyImportedCount).isEqualTo(1)
+    }
+
+    @Test fun lockCannotBeReadThroughFolderAccess() {
+        val saf = volume.copy(access = CardAccess.SAF)
+        assertThat(CardScanner.plan(saf, lockedFiles, emptyList(), 0, "", skipLocked = true).summary.lockUnknown).isTrue()
+        assertThat(CardScanner.plan(saf, lockedFiles, emptyList(), 0, "", skipLocked = false).summary.lockUnknown).isFalse()
+    }
+
     @Test fun emptyCard() {
-        val plan = CardScanner.plan(volume, emptyList(), emptyList(), 10, "DCIM/R10")
+        val plan = CardScanner.plan(volume, emptyList(), emptyList(), 10, "DCIM/R10", skipLocked = true)
         assertThat(plan.units).isEmpty()
         assertThat(plan.summary.fileCount).isEqualTo(0)
         assertThat(plan.summary.oldestCapturedAt).isNull()

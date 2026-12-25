@@ -196,6 +196,7 @@ class ImportEngine(
                 photoCount = savedPhotos,
                 videoCount = savedVideos,
                 destDisplayPath = summary.destDisplayPath,
+                locked = summary.locked,
             )
             return EngineOutcome(result, error)
         }

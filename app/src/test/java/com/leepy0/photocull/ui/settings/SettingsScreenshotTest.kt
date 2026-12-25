@@ -120,6 +120,7 @@ class SettingsScreenshotTest {
                     destFolderName = "EOS R10 여행",
                     monthlySubfolders = true,
                     moveMode = false,
+                    skipLocked = false,
                     cardNotification = false,
                     burstGapMs = 500,
                     shortVideoMs = 5_000,

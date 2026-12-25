@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  * - 카드가 연결돼 있으면 화면을 열 때 자동으로 카드를 확인한다([AutoScanPolicy]).
  * - 카드 원본 처리(옮긴 뒤 삭제 / 카드에 남기기)는 설정값이 기본이고, 이 화면에서 바꾼 값은 [MoveModeChoice]에 두어
  *   화면을 나갔다 와도 카드를 뽑을 때까지 유지된다.
- * - 요약을 보여주는 중 저장 폴더·월별 폴더 설정이 바뀌면 카드를 다시 확인한다(요약의 저장 위치가 낡지 않게).
+ * - 요약을 보여주는 중 저장 폴더·월별 폴더·잠긴 사진 제외 설정이 바뀌면 카드를 다시 확인한다(요약이 낡지 않게).
  */
 class ImportViewModel(
     private val source: ImportFlowSource,
@@ -41,8 +41,8 @@ class ImportViewModel(
 
     private val policy = AutoScanPolicy()
 
-    /** 확인 중에 저장 위치 설정이 바뀌었으면 요약이 나온 뒤 한 번 더 확인한다 */
-    private var destChangedWhileScanning = false
+    /** 확인 중에 요약에 영향을 주는 설정이 바뀌었으면 요약이 나온 뒤 한 번 더 확인한다 */
+    private var planSettingsChangedWhileScanning = false
     private val cancelRequested = MutableStateFlow(false)
 
     private val defaultMoveMode: Flow<Boolean> = source.settings()
@@ -92,22 +92,22 @@ class ImportViewModel(
                 if (import !is ImportState.Running) cancelRequested.value = false
                 if (policy.shouldScan(card, import)) {
                     source.scan()
-                } else if (import is ImportState.Ready && destChangedWhileScanning) {
-                    destChangedWhileScanning = false
+                } else if (import is ImportState.Ready && planSettingsChangedWhileScanning) {
+                    planSettingsChangedWhileScanning = false
                     source.scan()
                 }
             }
         }
         viewModelScope.launch {
             source.settings()
-                .map { it.destFolderName to it.monthlySubfolders }
+                .map { Triple(it.destFolderName, it.monthlySubfolders, it.skipLocked) }
                 .distinctUntilChanged()
                 .drop(1)
                 .catch { e -> if (e is CancellationException) throw e }
                 .collect {
                     when (source.importState.value) {
                         is ImportState.Ready -> source.scan()
-                        ImportState.Scanning -> destChangedWhileScanning = true
+                        ImportState.Scanning -> planSettingsChangedWhileScanning = true
                         else -> Unit
                     }
                 }
