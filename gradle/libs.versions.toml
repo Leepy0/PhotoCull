@@ -11,6 +11,7 @@ room = "2.8.5"
 datastore = "1.2.1"
 exifinterface = "1.4.2"
 work = "2.12.0"
+playAppUpdate = "2.1.0"
 coil = "3.6.3"
 telephoto = "0.19.0"
 coroutines = "1.11.0"
@@ -47,6 +48,7 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
 telephoto-zoomable-image-coil3 = { module = "me.saket.telephoto:zoomable-image-coil3", version.ref = "telephoto" }

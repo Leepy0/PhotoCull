@@ -31,6 +31,9 @@ data class AppSettings(
     val lastUpdateCheckAt: Long = 0,
     /** 업데이트 후 첫 실행에서 "vX로 업데이트됨"을 한 번 보여주기 위한 마지막 실행 버전 */
     val lastRunVersionCode: Int = 0,
+    /** Google Play 업데이트 안내를 마지막으로 저절로 띄운 버전과 시각(같은 버전으로 자주 묻지 않게) */
+    val playPromptVersionCode: Int = 0,
+    val playPromptAt: Long = 0,
     val onboardingDone: Boolean = false,
 ) {
     companion object {

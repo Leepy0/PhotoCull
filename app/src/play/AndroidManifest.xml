@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Google Play 빌드: 앱 안 자동 업데이트를 빼므로 설치 권한·네트워크 권한·업데이트 수신기를 지운다.
-     Play가 업데이트를 맡고, 앱은 인터넷을 쓰지 않는다(데이터 보안 설문: 수집·공유 없음). -->
+<!-- Google Play 빌드: APK를 직접 받아 설치하지 않으므로 설치 권한·네트워크 권한·업데이트 수신기를 지운다.
+     업데이트 확인·받기·설치는 Play 스토어 앱이 하고(인앱 업데이트), 이 앱은 인터넷을 쓰지 않는다(데이터 보안 설문: 수집·공유 없음). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 

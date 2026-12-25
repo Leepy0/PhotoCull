@@ -68,7 +68,9 @@ import com.leepy0.photocull.ui.review.rememberReviewEvents
 import com.leepy0.photocull.ui.settings.SettingsScreen
 import com.leepy0.photocull.ui.theme.LocalFillColors
 import com.leepy0.photocull.ui.trash.TrashScreen
+import com.leepy0.photocull.ui.update.PlayUpdateHost
 import com.leepy0.photocull.ui.update.UpdateSheetHost
+import com.leepy0.photocull.update.PlayUpdateController
 import com.leepy0.photocull.util.Permissions
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
@@ -293,7 +295,17 @@ fun AppNavHost(
         }
     }
 
-    UpdateSheetHost(visible = showUpdate, onDismiss = { showUpdate = false })
+    // Play 빌드의 업데이트는 Play 화면이 맡는다. 시트는 비정상 종료 안내에만 쓴다.
+    val playUpdate = container.update as? PlayUpdateController
+    UpdateSheetHost(visible = showUpdate && playUpdate == null, onDismiss = { showUpdate = false })
+    if (playUpdate != null) {
+        PlayUpdateHost(
+            controller = playUpdate,
+            atHome = current?.isRoute(HomeRoute::class) == true,
+            requested = showUpdate,
+            onRequestHandled = { showUpdate = false },
+        )
+    }
 }
 
 private fun NavDestination.isRoute(routeClass: KClass<*>): Boolean = hierarchy.any { it.hasRoute(routeClass) }

@@ -45,6 +45,14 @@
     <string name="update_just_updated_title_euro">v%1$s 업데이트 완료</string>
     <string name="update_just_updated_title_ro">v%1$s 업데이트 완료</string>
 
+    <!-- Google Play 인앱 업데이트(play 빌드) -->
+    <string name="play_update_ready_title">업데이트 준비 완료</string>
+    <string name="play_update_ready_body">v%1$s · 재시작하면 바로 적용</string>
+    <string name="play_update_ready_wait_import">v%1$s · 가져오기 끝나면 재시작 가능</string>
+    <string name="play_update_restart">재시작</string>
+    <string name="play_update_later">나중에</string>
+    <string name="play_update_downloading">업데이트 받는 중 · 끝나면 재시작 안내</string>
+
     <!-- 비정상 종료 안내 -->
     <string name="update_crash_title">앱 비정상 종료</string>
     <string name="update_crash_time">%1$s에 종료됨</string>

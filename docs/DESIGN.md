@@ -41,7 +41,7 @@
 | `analysis` | 선명도·dHash·EXIF·영상 길이, 그룹 계산 | `AnalysisController.kt`(계약), `Sharpness.kt`, `DHash.kt`, `Grouping.kt` |
 | `enhance` | 색감 프리셋 보정, 새 JPG 저장 | `PhotoEnhancer.kt`(계약), `PresetEngine.kt`, `PresetRecipe.kt`, `JpegRenderer.kt` |
 | `trash` | 휴지통 이동·복원·영구 삭제 | `TrashManager.kt`(계약), `TrashManagerImpl.kt` |
-| `update` | 자동 업데이트 | `UpdateModels.kt`(계약), `UpdateControllerImpl.kt` |
+| `update` | 자동 업데이트 | `UpdateModels.kt`(계약), `UpdateControllerImpl.kt`(github), `PlayUpdateController.kt`(play) |
 | `diagnostics` | 비정상 종료 기록 | `CrashReporter.kt` |
 | `ui.*` | 화면 | 아래 §5 |
 
@@ -208,6 +208,7 @@
 - 가져오는 중에는 설치하지 않는다(완료 후 설치 안내).
 - 설치 후 첫 실행: "v0.2.0으로 업데이트됨" + 변경 내용 1회 표시.
 - 서명: 저장소 밖 키(GitHub Secrets). 디버그 키 빌드(`BUILD_CHANNEL=local`)는 업데이트 확인은 하되 설치 시 서명 불일치 가능성을 안내.
+- Google Play 빌드는 위 방식 대신 Play 인앱 업데이트(선택형)를 쓴다. 앱을 켜거나 돌아올 때 확인 → 홈에서 Play 안내 창(같은 버전은 하루 한 번, 홈의 "업데이트" 칩으로는 언제든) → 뒤에서 받기 → 홈에서 [재시작]/[나중에]. 가져오는 중에는 저절로 묻지 않고 재시작도 막는다. 통신은 Play 스토어 앱이 하므로 앱에 인터넷 권한이 없다.
 - 릴리스는 기본 브랜치(main)에서만 만든다(작업 브랜치의 테스트 빌드가 최신 릴리스가 되지 않게). 조건: 서명 Secrets 있음 + `vX.Y.Z` 태그 없음 + 기존 최신 태그보다 높은 버전.
 
 ---

@@ -55,7 +55,7 @@ android {
         }
     }
 
-    // 배포 경로. github: GitHub Releases + 앱 안 자동 업데이트(APK). play: Google Play(AAB), 자동 업데이트·설치 권한 없음.
+    // 배포 경로. github: GitHub Releases + 앱 안 자동 업데이트(APK). play: Google Play(AAB), 설치 권한 없음(업데이트는 Play 인앱 업데이트).
     // applicationId는 둘 다 같다. 서명 키가 다르면(Play 앱 서명) 서로 덮어 설치할 수 없다.
     flavorDimensions += "dist"
     productFlavors {
@@ -133,6 +133,9 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.exifinterface)
     implementation(libs.work.runtime.ktx)
+
+    // Google Play 인앱 업데이트(play 빌드만)
+    "playImplementation"(libs.play.app.update)
 
     implementation(libs.coil.compose)
     implementation(libs.coil.video)

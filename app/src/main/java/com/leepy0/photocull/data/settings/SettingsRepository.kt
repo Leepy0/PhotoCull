@@ -52,6 +52,8 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val autoUpdateCheck = booleanPreferencesKey("auto_update_check")
         val lastUpdateCheckAt = longPreferencesKey("last_update_check_at")
         val lastRunVersionCode = intPreferencesKey("last_run_version_code")
+        val playPromptVersionCode = intPreferencesKey("play_prompt_version_code")
+        val playPromptAt = longPreferencesKey("play_prompt_at")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
     }
 
@@ -83,6 +85,8 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
                 autoUpdateCheck = p[Keys.autoUpdateCheck] ?: d.autoUpdateCheck,
                 lastUpdateCheckAt = p[Keys.lastUpdateCheckAt] ?: d.lastUpdateCheckAt,
                 lastRunVersionCode = p[Keys.lastRunVersionCode] ?: d.lastRunVersionCode,
+                playPromptVersionCode = p[Keys.playPromptVersionCode] ?: d.playPromptVersionCode,
+                playPromptAt = p[Keys.playPromptAt] ?: d.playPromptAt,
                 onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
             )
         }
@@ -104,6 +108,10 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     suspend fun setAutoUpdateCheck(v: Boolean) = edit { it[Keys.autoUpdateCheck] = v }
     suspend fun setLastUpdateCheckAt(v: Long) = edit { it[Keys.lastUpdateCheckAt] = v }
     suspend fun setLastRunVersionCode(v: Int) = edit { it[Keys.lastRunVersionCode] = v }
+    suspend fun setPlayPrompted(versionCode: Int, at: Long) = edit {
+        it[Keys.playPromptVersionCode] = versionCode
+        it[Keys.playPromptAt] = at
+    }
     suspend fun setOnboardingDone(v: Boolean) = edit { it[Keys.onboardingDone] = v }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {

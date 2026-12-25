@@ -55,6 +55,10 @@ import com.leepy0.photocull.ui.importer.GB
 import com.leepy0.photocull.ui.importer.ImportFakes
 import com.leepy0.photocull.ui.importer.KO_PHONE
 import com.leepy0.photocull.update.DisabledUpdateController
+import com.leepy0.photocull.update.FakePlayUpdateGateway
+import com.leepy0.photocull.update.PlayUpdateController
+import com.leepy0.photocull.update.PlayUpdateStatus
+import com.leepy0.photocull.update.UpdateController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -295,6 +299,55 @@ class FlowTest {
         assertThat(shown("가져온 사진 없음")).isTrue()
     }
 
+    // ---- Google Play 업데이트 안내 ----
+
+    @Test fun playUpdatePromptsAtHomeOnce() {
+        val play = usePlay(PlayUpdateStatus.Available(600))
+        start()
+        assertThat(play.flows).isEqualTo(1)
+        tap("설정", last = true)
+        tap("홈")
+        assertThat(play.flows).isEqualTo(1)
+        tap("업데이트") // 거절했어도 홈의 칩으로 다시 열 수 있다
+        assertThat(play.flows).isEqualTo(2)
+    }
+
+    @Test fun playUpdateWaitsForImport() {
+        val play = usePlay(PlayUpdateStatus.Available(600))
+        c.importState.value = ImportState.Running(ImportFakes.progress())
+        start()
+        assertThat(play.flows).isEqualTo(0)
+        play.emit(PlayUpdateStatus.Downloaded(600))
+        settle()
+        assertThat(shown("업데이트 준비 완료")).isFalse()
+        tap("업데이트")
+        assertThat(shown("가져오기 끝나면 재시작 가능")).isTrue()
+        tap("재시작")
+        assertThat(play.completes).isEqualTo(0)
+        c.importState.value = ImportState.Idle
+        settle()
+        tap("재시작")
+        assertThat(play.completes).isEqualTo(1)
+    }
+
+    @Test fun playRestartCanBePostponed() {
+        val play = usePlay(PlayUpdateStatus.Downloaded(600))
+        start()
+        assertThat(shown("v0.6.0")).isTrue()
+        tap("나중에")
+        assertThat(shown("업데이트 준비 완료")).isFalse()
+        tap("설정", last = true)
+        tap("홈")
+        assertThat(shown("업데이트 준비 완료")).isFalse()
+        tap("업데이트")
+        tap("재시작")
+        assertThat(play.completes).isEqualTo(1)
+    }
+
+    private fun usePlay(status: PlayUpdateStatus) = FakePlayUpdateGateway(status).also {
+        c.update = PlayUpdateController(it, c.appScope, c.settings)
+    }
+
     private fun finishedImport() {
         c.card.value = CardState.Ready(ImportFakes.volume)
         c.importState.value = ImportState.Finished(ImportFakes.result(failed = 0, deleteFailed = 0))
@@ -327,7 +380,7 @@ private class FakeContainer(context: Context) : AppContainer {
     override val db = AppDatabase.inMemory(context)
     override val settings = SettingsRepository(context)
     override val review = ReviewRepository(db, settings)
-    override val update = DisabledUpdateController()
+    override var update: UpdateController = DisabledUpdateController()
 
     val card = MutableStateFlow<CardState>(CardState.NotConnected)
     val importState = MutableStateFlow<ImportState>(ImportState.Idle)
