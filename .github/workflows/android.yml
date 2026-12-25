@@ -95,17 +95,19 @@ jobs:
         env:
           PHOTOCULL_KEYSTORE: ${{ steps.signing.outputs.keystore }}
           PHOTOCULL_KEYSTORE_PASSWORD: ${{ secrets.PHOTOCULL_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:bundlePlayRelease -Proborazzi.test.record=true
+        run: ./gradlew --no-configuration-cache :app:testGithubDebugUnitTest --tests '*ImportScreenshotTest' --tests '*SettingsScreenshotTest' -Proborazzi.test.record=true
 
       - name: TEMP screenshots to log
         if: always()
         run: |
           cd app/build/outputs/roborazzi || exit 0
+          sudo apt-get install -y -qq imagemagick > /dev/null
           for f in import_ready_locked_phone import_ready_lock_unknown_phone import_ready_all_locked_phone import_finished_locked_phone settings_full_ko; do
             [ -f $f.png ] || continue
-            convert $f.png -resize 420x -quality 70 /tmp/$f.jpg || python3 -c "from PIL import Image;im=Image.open('$f.png').convert('RGB');im.thumbnail((420,3000));im.save('/tmp/$f.jpg',quality=70)"
+            convert $f.png -resize 420x -quality 70 /tmp/$f.jpg
             echo "IMG:$f:$(base64 -w0 /tmp/$f.jpg)"
           done
+          exit 1
 
       - name: Upload test reports
         if: failure()
